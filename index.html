@@ -10,14 +10,14 @@
 :root{
   --bg:#f6f7f8; --panel:#ffffff; --fg:#1b2129; --muted:#5d6672; --line:#dfe3e8;
   --accent:#2f6fb0; --ok:#1f8a4c; --bad:#c2410c; --grid:#e9ecef;
-  --s1:#2f6fb0; --s2:#d08a2e; --s3:#3f9b8f; --s4:#8e6bbf; --s5:#c25b7a; --s6:#6b7f2e;
+  --s1:#2f6fb0; --s2:#d08a2e; --s3:#3f9b8f; --s4:#8e6bbf; --s5:#c25b7a; --s6:#6b7f2e; --s7:#4a5a78;
   --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#12161b; --panel:#1a2027; --fg:#e7ebef; --muted:#9aa4af; --line:#2c343d;
   --accent:#6aa5e0; --ok:#4cc27e; --bad:#f08a5d; --grid:#242b33;
-  --s1:#6aa5e0; --s2:#e3a75a; --s3:#5cc0b2; --s4:#ad8ee0; --s5:#e2809c; --s6:#a8bf5a; color-scheme:dark}}
+  --s1:#6aa5e0; --s2:#e3a75a; --s3:#5cc0b2; --s4:#ad8ee0; --s5:#e2809c; --s6:#a8bf5a; --s7:#93a3c4; color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
 .wrap{max-width:1100px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:32px}
@@ -149,9 +149,9 @@ select.st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 <script>
 function start(DATA) {
-  var FLOWS = ['availability', 'pricing', 'site-plan', 'documents', 'nearby', 'tours'];
-  var LABEL = {availability: 'Availability', pricing: 'Pricing', 'site-plan': 'Site plan', documents: 'Documents', nearby: 'Nearby', tours: 'Tours'};
-  var COLOR = {availability: 'var(--s1)', pricing: 'var(--s2)', 'site-plan': 'var(--s3)', documents: 'var(--s4)', nearby: 'var(--s5)', tours: 'var(--s6)'};
+  var FLOWS = ['availability', 'pricing', 'site-plan', 'documents', 'nearby', 'tours', 'leads'];
+  var LABEL = {availability: 'Availability', pricing: 'Pricing', 'site-plan': 'Site plan', documents: 'Documents', nearby: 'Nearby', tours: 'Tours', leads: 'Leads'};
+  var COLOR = {availability: 'var(--s1)', pricing: 'var(--s2)', 'site-plan': 'var(--s3)', documents: 'var(--s4)', nearby: 'var(--s5)', tours: 'var(--s6)', leads: 'var(--s7)'};
   // Agent updates that change lookups, shown as markers on the found-rate chart. Add one line per release (date = day it went live, Pacific).
   var CHANGES = [
     {date: '2026-11-06', label: 'Holds, floors, site plan link'},
@@ -159,7 +159,9 @@ function start(DATA) {
     {date: '2026-11-12', label: 'Nearby, rule fixes'},
     {date: '2026-11-16', label: 'Tours'},
     {date: '2026-11-17', label: 'Drive times'},
-    {date: '2026-12-01', label: 'Lease check'}
+    {date: '2026-12-01', label: 'Lease check'},
+    {date: '2026-12-03', label: 'Leads + notes'},
+    {date: '2026-12-08', label: 'Feedback batch, facility leads'}
   ];
   // Left out of every number: the builder's own testing.
   var EXCLUDE = ['justin.cho@cubework.com'];
