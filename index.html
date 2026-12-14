@@ -10,12 +10,14 @@
 :root{
   --bg:#f6f7f8; --panel:#ffffff; --fg:#1b2129; --muted:#5d6672; --line:#dfe3e8;
   --accent:#2f6fb0; --ok:#1f8a4c; --bad:#c2410c; --warn:#b7791f; --grid:#e9ecef; --track:#eef1f4;
+  --s1:#2f6fb0; --s2:#d08a2e; --s3:#3f9b8f; --s4:#8e6bbf; --s5:#c25b7a; --s6:#6b7f2e; --s7:#4a5a78; --s8:#1f8a4c; --s9:#9aa4af; --s10:#0e7490;
   --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#12161b; --panel:#1a2027; --fg:#e7ebef; --muted:#9aa4af; --line:#2c343d;
-  --accent:#6aa5e0; --ok:#4cc27e; --bad:#f08a5d; --warn:#e3a75a; --grid:#242b33; --track:#232a32; color-scheme:dark}}
+  --accent:#6aa5e0; --ok:#4cc27e; --bad:#f08a5d; --warn:#e3a75a; --grid:#242b33; --track:#232a32;
+  --s1:#6aa5e0; --s2:#e3a75a; --s3:#5cc0b2; --s4:#ad8ee0; --s5:#e2809c; --s6:#a8bf5a; --s7:#93a3c4; --s8:#4cc27e; --s9:#6b7480; --s10:#22b8d8; color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
 .wrap{max-width:1100px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
@@ -39,6 +41,22 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
 .empty{color:var(--muted);padding:8px 0}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
+.mark line{stroke:var(--muted);stroke-dasharray:3 3}
+.chart text.mk{fill:var(--muted);font-size:10px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;z-index:2}
+.tip b{display:block;margin-bottom:2px}
+.card.big h2{font-size:1.2rem}
+details.card>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:'\25B8';color:var(--muted);font-size:12px;transition:transform .15s}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.card>summary h2{margin:0}
+details.card>summary .sum{color:var(--muted);font-size:12.5px}
+details.card[open]>summary{margin-bottom:10px}
+details.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 /* HTML bar rows */
 .rows{display:flex;flex-direction:column;gap:10px}
 .row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 12px;align-items:center}
@@ -110,11 +128,19 @@ select.st:disabled{opacity:.5;cursor:wait}
     <div class="tile" id="t-reps"><span class="lbl">Active reps, last 7 days</span><span class="big" id="k-reps">—</span><span class="sub" id="k-reps-sub">Any request</span></div>
   </section>
 
+  <section class="card big" id="daily-usage">
+    <h2>Requests per day, by type</h2>
+    <p class="note">Each bar is one day, Pacific time: every lookup, lead question, inbox check and new draft. Dashed lines are agent updates.</p>
+    <div class="chart" id="daily"></div>
+    <div class="legend" id="daily-legend"></div>
+  </section>
+
   <div class="two">
-    <section class="card" id="test-runs">
-      <h2>Draft time, test runs</h2>
-      <p class="note">Seconds from sending to the finished reply, per timed run: the dot is the median, the line runs from fastest to slowest turn. Real-use draft time can't be measured (ItemGPT has no message-time export), so this comes from Claude's test runs. Dashed lines are agent updates.</p>
-      <div class="rows" id="runs"></div>
+    <section class="card" id="fb-split">
+      <h2>Feedback: wrong vs didn't fit</h2>
+      <p class="note" id="fb-split-note">Reports per week by type.</p>
+      <div class="rows" id="fb-weeks"></div>
+      <div class="legend"><span><i class="c-bad"></i>Said something wrong</span><span><i class="c-mid"></i>Didn't fit</span><span><i class="c-mut"></i>Other (slow, tool failure, lookups)</span></div>
     </section>
     <section class="card" id="server-time">
       <h2>Server time by data source</h2>
@@ -123,20 +149,18 @@ select.st:disabled{opacity:.5;cursor:wait}
     </section>
   </div>
 
-  <div class="two">
-    <section class="card" id="revisions">
-      <h2>Revisions per draft, by week</h2>
-      <p class="note">Each new draft, by how many changes the rep asked for in the chat afterwards. Counted from Dec 13. A later email in the same chat counts with the draft before it, and edits made in Outlook after copying aren't seen.</p>
-      <div class="rows" id="rev-weeks"></div>
-      <div class="legend"><span><i class="c-ok"></i>Taken as is</span><span><i class="c-mid"></i>1 to 2 changes</span><span><i class="c-bad"></i>3 or more</span></div>
-    </section>
-    <section class="card" id="fb-split">
-      <h2>Feedback: wrong vs didn't fit</h2>
-      <p class="note" id="fb-split-note">Reports per week by type.</p>
-      <div class="rows" id="fb-weeks"></div>
-      <div class="legend"><span><i class="c-bad"></i>Said something wrong</span><span><i class="c-mid"></i>Didn't fit</span><span><i class="c-mut"></i>Other (slow, tool failure, lookups)</span></div>
-    </section>
-  </div>
+  <details class="card" id="test-runs">
+    <summary><h2>Draft time, test runs</h2><span class="sum" id="runs-sum"></span></summary>
+    <p class="note">Seconds from sending to the finished reply, per timed run: the dot is the median, the line runs from fastest to slowest turn. Real-use draft time can't be measured (ItemGPT has no message-time export), so this comes from Claude's test runs. Dashed lines are agent updates.</p>
+    <div class="rows" id="runs"></div>
+  </details>
+
+  <details class="card" id="revisions">
+    <summary><h2>Revisions per draft, by week</h2><span class="sum" id="rev-sum"></span></summary>
+    <p class="note">Each new draft, by how many changes the rep asked for in the chat afterwards. Counted from Dec 13. A later email in the same chat counts with the draft before it, and edits made in Outlook after copying aren't seen.</p>
+    <div class="rows" id="rev-weeks"></div>
+    <div class="legend"><span><i class="c-ok"></i>Taken as is</span><span><i class="c-mid"></i>1 to 2 changes</span><span><i class="c-bad"></i>3 or more</span></div>
+  </details>
 
   <section class="card" id="by-rep">
     <h2>Requests by rep</h2>
@@ -293,6 +317,9 @@ function start(DATA) {
     t += plural(g.wrong, 'report') + ' of something wrong, ' + g.fit + " that didn't fit.";
     el('takeaway').textContent = t;
 
+    lastDaily = {from: from, L: L, DR: DL}; drawDaily(from, L, DL);
+    el('runs-sum').textContent = med == null ? 'No timed runs yet' : 'Median ' + med.toFixed(1) + ' s over ' + plural(T.length, 'test turn') + ', latest run ' + shortDate(lastRun.date);
+    el('rev-sum').textContent = DR.length ? plural(DR.length, 'draft') + ', ' + pct(taken / DR.length) + ' taken as is' : (state.rep === 'others' ? 'No rep drafts yet' : 'No drafts in this view');
     drawRuns(T, tAll ? tests.length ? tests[0].date : from : from);
     drawSources(DL);
     drawRevisions(DR, from);
@@ -300,6 +327,77 @@ function start(DATA) {
     fillReps(L, E, DR);
     fillFails(L, E, DL);
   }
+
+  var DFLOWS = ['availability', 'pricing', 'site-plan', 'nearby', 'documents', 'tours', 'leads', 'inbox', 'draft', 'other'];
+  var DLABEL = {availability: 'Availability', pricing: 'Pricing', 'site-plan': 'Site plan', nearby: 'Nearby', documents: 'Documents', tours: 'Tours', leads: 'Leads + notes', inbox: 'Inbox', draft: 'Drafts', other: 'Other'};
+  var DCOLOR = {availability: 'var(--s1)', pricing: 'var(--s2)', 'site-plan': 'var(--s3)', nearby: 'var(--s5)', documents: 'var(--s4)', tours: 'var(--s6)', leads: 'var(--s7)', inbox: 'var(--s10)', draft: 'var(--s8)', other: 'var(--s9)'};
+  var NS = 'http://www.w3.org/2000/svg', lastDaily = null;
+  (function () { var lg = el('daily-legend'); DFLOWS.forEach(function (f) { var sp = document.createElement('span'), i = document.createElement('i'); i.style.background = DCOLOR[f]; sp.appendChild(i); sp.appendChild(document.createTextNode(DLABEL[f])); lg.appendChild(sp); }); })();
+  function mkSvg(box, W, H, label) {
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+    box.appendChild(svg);
+    svg.mk = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); (parent || svg).appendChild(n); return n; };
+    return svg;
+  }
+  function drawDaily(from, L, DR) {
+    var box = el('daily'); box.innerHTML = '';
+    var days = []; for (var k = from; k <= today; k = addDays(k, 1)) days.push(k);
+    var by = {};
+    var add = function (date, f) { if (DFLOWS.indexOf(f) < 0) f = 'other'; (by[date] || (by[date] = {}))[f] = ((by[date] || {})[f] || 0) + 1; };
+    L.forEach(function (r) { add(r.date, r.flow === 'settings' || r.flow === 'kb' ? 'other' : r.flow); });
+    DR.forEach(function (d) { if (!d.error) add(d.date, 'draft'); });
+    var rows = days.map(function (k) { var o = by[k] || {}, row = {date: k, total: 0}; DFLOWS.forEach(function (f) { row[f] = o[f] || 0; row.total += row[f]; }); return row; });
+    if (!rows.some(function (r) { return r.total; })) { box.textContent = 'No requests in this view.'; return; }
+    var W = Math.max(300, box.clientWidth), H = 300, B = 22, T = 42;
+    var max = Math.max.apply(null, rows.map(function (r) { return r.total; })) || 1;
+    var step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
+    if (nice / step < 3) step = step / 2;
+    var ticks = []; for (var v = 0; v <= nice + 1e-9; v += step) ticks.push(v);
+    var y = function (v) { return H - B - (v / nice) * (H - B - T); };
+    var svg = mkSvg(box, W, H, 'Requests per day by type, ' + rows[0].date + ' to ' + rows[rows.length - 1].date);
+    var left = 0;
+    ticks.forEach(function (v) { var tx = svg.mk('text', {x: 0, y: y(v) + 4}); tx.textContent = nf.format(v); left = Math.max(left, tx.getComputedTextLength()); });
+    left += 8;
+    svg.querySelectorAll('text').forEach(function (n) { n.setAttribute('x', left - 6); n.setAttribute('text-anchor', 'end'); });
+    ticks.forEach(function (v) { svg.mk('line', {x1: left, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grid)'}); });
+    var bw = (W - left) / rows.length, pad = Math.min(4, bw * 0.2);
+    var cx = function (i) { return left + i * bw + bw / 2; };
+    rows.forEach(function (r, i) {
+      var x0 = left + i * bw + pad / 2, base = 0;
+      DFLOWS.forEach(function (f) { if (!r[f]) return; svg.mk('rect', {x: x0, width: Math.max(1, bw - pad), y: y(base + r[f]), height: y(base) - y(base + r[f]), fill: DCOLOR[f]}); base += r[f]; });
+    });
+    // Update markers: labels stagger over three rows; a label with no free spot is left off (the tooltip still names it).
+    var lanes = [-1e9, -1e9, -1e9];
+    CHANGES.forEach(function (c) {
+      var i = days.indexOf(c.date); if (i < 0) return;
+      var g = svg.mk('g', {'class': 'mark'});
+      var tx = svg.mk('text', {x: cx(i) + 4, y: 0, 'class': 'mk'}, g); tx.textContent = c.label;
+      var w = tx.getComputedTextLength(), x0 = cx(i) + 4, anchorEnd = x0 + w > W;
+      if (anchorEnd) { x0 = cx(i) - 4 - w; tx.setAttribute('x', cx(i) - 4); tx.setAttribute('text-anchor', 'end'); }
+      var lane = lanes.findIndex(function (r) { return x0 > r + 6; });
+      if (lane < 0) { g.removeChild(tx); lane = 2; } else { lanes[lane] = x0 + w; tx.setAttribute('y', 10 + lane * 12); }
+      svg.mk('line', {x1: cx(i), x2: cx(i), y1: 14 + lane * 12, y2: H - B}, g);
+    });
+    var every = Math.ceil(rows.length / Math.max(2, Math.floor((W - left) / 64)));
+    rows.forEach(function (r, i) { if (i % every) return; var tx = svg.mk('text', {x: cx(i), y: H - 6, 'text-anchor': 'middle'}); tx.textContent = shortDate(r.date);
+      var hw = tx.getComputedTextLength() / 2; if (cx(i) + hw > W) tx.setAttribute('x', W - hw); if (cx(i) - hw < 0) tx.setAttribute('x', hw); });
+    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.appendChild(tip);
+    svg.addEventListener('pointermove', function (ev) {
+      var rect = svg.getBoundingClientRect(), sx = (ev.clientX - rect.left) * (W / rect.width);
+      var i = Math.floor((sx - left) / bw);
+      if (i < 0 || i >= rows.length) { tip.hidden = true; return; }
+      var r = rows[i]; tip.hidden = false; tip.textContent = '';
+      var b = document.createElement('b'); b.textContent = shortDate(r.date) + ' · ' + r.total; tip.appendChild(b);
+      DFLOWS.forEach(function (f) { if (r[f]) { var dv = document.createElement('div'); dv.textContent = DLABEL[f] + ': ' + r[f]; tip.appendChild(dv); } });
+      CHANGES.forEach(function (ch) { if (ch.date === r.date) { var m = document.createElement('div'); m.textContent = 'Update: ' + ch.label; tip.appendChild(m); } });
+      var px = ev.clientX - box.getBoundingClientRect().left + 12;
+      tip.style.left = Math.max(0, Math.min(px, box.clientWidth - tip.offsetWidth)) + 'px'; tip.style.top = '8px';
+    });
+    svg.addEventListener('pointerleave', function () { tip.hidden = true; });
+  }
+  var lw = 0;
+  window.addEventListener('resize', function () { var w = el('daily').clientWidth; if (w !== lw && lastDaily) { lw = w; drawDaily(lastDaily.from, lastDaily.L, lastDaily.DR); } });
 
   function drawRuns(T, from) {
     var box = el('runs'); box.innerHTML = '';
