@@ -126,7 +126,7 @@ select.st:disabled{opacity:.5;cursor:wait}
   <div class="two">
     <section class="card" id="revisions">
       <h2>Revisions per draft, by week</h2>
-      <p class="note">Each new draft, by how many changes the rep asked for in the chat afterwards. Edits made in Outlook after copying aren't seen.</p>
+      <p class="note">Each new draft, by how many changes the rep asked for in the chat afterwards. Counted from Dec 13. A later email in the same chat counts with the draft before it, and edits made in Outlook after copying aren't seen.</p>
       <div class="rows" id="rev-weeks"></div>
       <div class="legend"><span><i class="c-ok"></i>Taken as is</span><span><i class="c-mid"></i>1 to 2 changes</span><span><i class="c-bad"></i>3 or more</span></div>
     </section>
@@ -214,17 +214,17 @@ function start(DATA) {
     return {ms: s.ms, date: s.date, rep: low(r.user), kind: low(r.kind), draft: r.draft_id, asked: String(r.asked || ''), subject: String(r.subject || ''), misses: String(r.misses || '')};
   }).sort(function (a, b) { return a.ms - b.ms; });
   var dlogs = (DATA.draftLogs || []).filter(function (r) { return r.at && low(r.user); }).map(function (r) {
-    var s = stamp(r.at); return {ms: s.ms, date: s.date, rep: low(r.user), t: r.ms || {}, error: String(r.error || '')};
+    var s = stamp(r.at); return {id: r.id, ms: s.ms, date: s.date, rep: low(r.user), t: r.ms || {}, error: String(r.error || '')};
   });
   var tests = (DATA.tests || []).filter(function (r) { return r.run_at && r.seconds != null; }).map(function (r) {
     var s = stamp(r.run_at); return {ms: s.ms, date: s.date, run: r.run || 'Run', test: r.test, turn: r.turn, s: Number(r.seconds), passed: r.passed !== false};
   });
-  // Each new draft with the number of changes asked for after it (same chat = same draft_id and rep).
-  var drafts = [], open = {};
-  events.forEach(function (e) {
-    var key = e.rep + '|' + e.draft;
-    if (e.kind === 'draft') { var d = {ms: e.ms, date: e.date, rep: e.rep, revisions: 0}; drafts.push(d); open[key] = d; }
-    else if (e.kind === 'revision' && open[key]) open[key].revisions++;
+  // Each new draft = one drafting data call (draft_log row), with the changes asked for after it (revision rows carry its draft_id).
+  // Revisions are logged from Dec 13, 5:25 PM Pacific, so drafts before that aren't counted.
+  var LOG_START = Date.parse('2026-12-14T01:25:00Z'), revBy = {};
+  events.forEach(function (e) { if (e.kind === 'revision') { var k = e.rep + '|' + e.draft; revBy[k] = (revBy[k] || 0) + 1; } });
+  var drafts = dlogs.filter(function (d) { return d.ms >= LOG_START && !d.error; }).map(function (d) {
+    return {ms: d.ms, date: d.date, rep: d.rep, revisions: revBy[d.rep + '|' + d.id] || 0};
   });
 
   // Feedback
