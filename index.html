@@ -6,50 +6,65 @@
 <meta name="robots" content="noindex">
 <title>Dispatch Agent Usage</title>
 <style>
-/* Layout: one column of sections; tiles row, then charts and tables. Ink-on-paper neutrals with a steel-blue accent. */
+/* Speed, trust and accuracy first (tiles + four panels), then requests by rep and the lists to act on. */
 :root{
   --bg:#f6f7f8; --panel:#ffffff; --fg:#1b2129; --muted:#5d6672; --line:#dfe3e8;
-  --accent:#2f6fb0; --ok:#1f8a4c; --bad:#c2410c; --grid:#e9ecef;
-  --s1:#2f6fb0; --s2:#d08a2e; --s3:#3f9b8f; --s4:#8e6bbf; --s5:#c25b7a; --s6:#6b7f2e; --s7:#4a5a78;
+  --accent:#2f6fb0; --ok:#1f8a4c; --bad:#c2410c; --warn:#b7791f; --grid:#e9ecef; --track:#eef1f4;
   --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#12161b; --panel:#1a2027; --fg:#e7ebef; --muted:#9aa4af; --line:#2c343d;
-  --accent:#6aa5e0; --ok:#4cc27e; --bad:#f08a5d; --grid:#242b33;
-  --s1:#6aa5e0; --s2:#e3a75a; --s3:#5cc0b2; --s4:#ad8ee0; --s5:#e2809c; --s6:#a8bf5a; --s7:#93a3c4; color-scheme:dark}}
-*{box-sizing:border-box}
+  --accent:#6aa5e0; --ok:#4cc27e; --bad:#f08a5d; --warn:#e3a75a; --grid:#242b33; --track:#232a32; color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
-.wrap{max-width:1100px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:32px}
-h1{font-family:var(--display);font-weight:600;font-size:1.9rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-weight:600;font-size:1.9rem;margin:0;letter-spacing:-.01em}
 h2{font-size:1.05rem;font-weight:600;margin:0 0 4px}
-.lede{color:var(--muted);margin:6px 0 0;max-width:70ch}
+.lede{color:var(--muted);margin:6px 0 0;max-width:75ch}
 .stamp{font-size:12px;color:var(--muted);margin-top:4px}
-.note{color:var(--muted);font-size:12.5px;margin:0 0 10px;max-width:70ch}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.tile .lbl{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.note{color:var(--muted);font-size:12.5px;margin:0 0 12px;max-width:75ch}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--panel)}
+.seg button{font:inherit;font-size:12.5px;border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+select.rep{font:inherit;font-size:13px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.tile .lbl{font-size:12px;color:var(--muted)}
 .tile .big{font-family:var(--display);font-size:2.1rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .tile .sub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.up{color:var(--ok)}.down{color:var(--bad)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.chart{position:relative;width:100%}
-.chart svg{display:block;width:100%;height:auto}
-.chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.empty{color:var(--muted);padding:8px 0}
+/* HTML bar rows */
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 12px;align-items:center}
+.row .k{font-size:12.5px;color:var(--fg);overflow-wrap:anywhere}
+.row .k small{display:block;color:var(--muted);font-size:11.5px}
+.row .v{font-size:12px;color:var(--muted);grid-column:2;font-variant-numeric:tabular-nums}
+.track{position:relative;height:14px;background:var(--track);border-radius:7px;overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.range{position:relative;height:14px}
+.range .ln{position:absolute;top:6px;height:2px;background:var(--muted);opacity:.6}
+.range .dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--accent)}
+.range .ax{position:absolute;inset:6px 0 auto 0;height:2px;background:var(--track)}
+.upd{font-size:12px;color:var(--muted);border-left:2px dashed var(--line);padding-left:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
-.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;z-index:2}
-.tip b{display:block;margin-bottom:2px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
-.two>*{min-width:0}
+.c-ok{background:var(--ok)}.c-mid{background:var(--warn)}.c-bad{background:var(--bad)}.c-acc{background:var(--accent)}.c-mut{background:var(--muted);opacity:.5}
+/* tables */
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
 td.num,th.num{text-align:right}
 td.nw{white-space:nowrap}
-td.txt{min-width:22ch;max-width:48ch}
+td.txt{min-width:22ch;max-width:52ch}
+button.link{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-align:left}
 button.more{background:none;border:0;padding:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;white-space:nowrap}
 tr.detail td{background:var(--bg);padding:10px 12px}
 tr.detail dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0;font-size:13px}
@@ -57,23 +72,16 @@ tr.detail dt{color:var(--muted);white-space:nowrap}
 tr.detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:640px){tr.detail dl{grid-template-columns:1fr}tr.detail dt{margin-top:6px}}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
+.pill.wrong{border-color:var(--bad);color:var(--bad)}.pill.fit{border-color:var(--warn);color:var(--warn)}
 .pill.new,.st.new{border-color:var(--bad);color:var(--bad)}
 .pill.in-progress,.st.in-progress{border-color:var(--accent);color:var(--accent)}
 .pill.fixed,.st.fixed{border-color:var(--ok);color:var(--ok)}
 .pill.won-t-fix,.st.won-t-fix{color:var(--muted)}
-select.st{font:inherit;font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 8px;cursor:pointer}
-select.st:disabled{opacity:.5;cursor:wait}
-select.st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--panel)}
-.seg button{font:inherit;font-size:12.5px;border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
-.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.mark line{stroke:var(--muted);stroke-dasharray:3 3}
-.chart text.mk{fill:var(--muted);font-size:10px}
 .counts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.empty{color:var(--muted);padding:12px 0}
+select.st{font:inherit;font-size:12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 8px;cursor:pointer}
+select.st:disabled{opacity:.5;cursor:wait}
+.fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
+@media (max-width:520px){.row{grid-template-columns:1fr}.row .v{grid-column:1}}
 </style>
 </head>
 <body>
@@ -81,78 +89,86 @@ select.st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <header>
     <div class="bar">
       <h1>Dispatch Agent Usage</h1>
-      <div class="seg" role="group" aria-label="Time window">
-        <button type="button" id="win-7" data-win="7">7 days</button>
-        <button type="button" id="win-30" data-win="30">30 days</button>
-        <button type="button" id="win-all" data-win="all">Since Nov 5</button>
+      <div class="ctl">
+        <label for="rep-filter" class="note" style="margin:0">Showing</label>
+        <select class="rep" id="rep-filter"><option value="others">Everyone but Justin</option><option value="all">All reps</option></select>
+        <div class="seg" role="group" aria-label="Time window">
+          <button type="button" data-win="7">7 days</button>
+          <button type="button" data-win="30">30 days</button>
+          <button type="button" data-win="all">Since Nov 5</button>
+        </div>
       </div>
     </div>
     <p class="lede" id="takeaway">Loading…</p>
     <div class="stamp" id="stamp"></div>
   </header>
 
-  <section class="tiles" aria-label="Selected window">
-    <div class="tile"><span class="lbl" data-wl="Lookups">Lookups</span><span class="big" id="k-lookups">—</span><span class="sub" id="k-change">—</span></div>
-    <div class="tile"><span class="lbl" data-wl="Active reps">Active reps</span><span class="big" id="k-reps">—</span><span class="sub">Reps who ran a lookup</span></div>
-    <div class="tile"><span class="lbl" data-wl="Found rate">Found rate</span><span class="big" id="k-found">—</span><span class="sub" id="k-found-sub">Lookups that returned data</span></div>
-    <div class="tile"><span class="lbl">Open feedback</span><span class="big" id="k-open">—</span><span class="sub" id="k-open-sub">New or in progress</span></div>
-  </section>
-
-  <section class="card" id="quality">
-    <h2>Found rate over time</h2>
-    <p class="note">Share of lookups that returned data. Dots are single days (bigger = more lookups); the line is the rolling 7-day rate. Dashed lines mark agent updates, so you can see what each change did.</p>
-    <div class="chart" id="found-chart"></div>
-  </section>
-
-  <section class="card" id="usage">
-    <h2>Lookups per day, by type</h2>
-    <p class="note">Each bar is one day, Pacific time. A lookup is one call the agent makes for availability, pricing, a site plan, a document, nearby locations or tours (one per tours request).</p>
-    <div class="chart" id="daily"></div>
-    <div class="legend" id="legend"></div>
+  <section class="tiles" aria-label="Headline numbers">
+    <div class="tile" id="t-speed"><span class="lbl">Median draft time</span><span class="big" id="k-speed">—</span><span class="sub" id="k-speed-sub">Test runs</span></div>
+    <div class="tile" id="t-taken"><span class="lbl">First drafts taken</span><span class="big" id="k-taken">—</span><span class="sub" id="k-taken-sub">No changes asked for</span></div>
+    <div class="tile" id="t-wrong"><span class="lbl">Said something wrong</span><span class="big" id="k-wrong">—</span><span class="sub" id="k-wrong-sub">Feedback reports</span></div>
+    <div class="tile" id="t-reps"><span class="lbl">Active reps, last 7 days</span><span class="big" id="k-reps">—</span><span class="sub" id="k-reps-sub">Any request</span></div>
   </section>
 
   <div class="two">
-    <section class="card" id="by-rep">
-      <h2>By rep</h2>
-      <p class="note">Counts start Nov 5, when rep logging began. Justin's own testing is left out of every number on this page.</p>
-      <div class="scroll"><table>
-        <thead><tr><th>Rep</th><th class="num" id="rep-col">In window</th><th class="num">Found rate</th><th>Last active</th></tr></thead>
-        <tbody id="reps"></tbody></table></div>
+    <section class="card" id="test-runs">
+      <h2>Draft time, test runs</h2>
+      <p class="note">Seconds from sending to the finished reply, per timed run: the dot is the median, the line runs from fastest to slowest turn. Real-use draft time can't be measured (ItemGPT has no message-time export), so this comes from Claude's test runs. Dashed lines are agent updates.</p>
+      <div class="rows" id="runs"></div>
     </section>
-    <section class="card" id="locations">
-      <h2>Most looked-up locations</h2>
-      <p class="note">Availability, pricing and site plan lookups in the selected window, with how reps usually ask for each.</p>
-      <div class="scroll"><table>
-        <thead><tr><th>Code</th><th>Usually asked as</th><th class="num">Lookups</th></tr></thead>
-        <tbody id="locs"></tbody></table></div>
+    <section class="card" id="server-time">
+      <h2>Server time by data source</h2>
+      <p class="note" id="server-note">Average milliseconds per drafting data call, by source.</p>
+      <div class="rows" id="sources"></div>
     </section>
   </div>
 
+  <div class="two">
+    <section class="card" id="revisions">
+      <h2>Revisions per draft, by week</h2>
+      <p class="note">Each new draft, by how many changes the rep asked for in the chat afterwards. Edits made in Outlook after copying aren't seen.</p>
+      <div class="rows" id="rev-weeks"></div>
+      <div class="legend"><span><i class="c-ok"></i>Taken as is</span><span><i class="c-mid"></i>1 to 2 changes</span><span><i class="c-bad"></i>3 or more</span></div>
+    </section>
+    <section class="card" id="fb-split">
+      <h2>Feedback: wrong vs didn't fit</h2>
+      <p class="note" id="fb-split-note">Reports per week by type.</p>
+      <div class="rows" id="fb-weeks"></div>
+      <div class="legend"><span><i class="c-bad"></i>Said something wrong</span><span><i class="c-mid"></i>Didn't fit</span><span><i class="c-mut"></i>Other (slow, tool failure, lookups)</span></div>
+    </section>
+  </div>
+
+  <section class="card" id="by-rep">
+    <h2>Requests by rep</h2>
+    <p class="note">Lookups and drafts in the selected window. Click a rep to show only them across the page.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Rep</th><th class="num">Lookups</th><th class="num">Drafts</th><th class="num">Revisions</th><th>Most used</th><th>Last active</th></tr></thead>
+      <tbody id="reps"></tbody></table></div>
+  </section>
+
+  <section class="card" id="fails">
+    <h2>Empty or failed answers</h2>
+    <p class="note">Newest first: lookups that found nothing, questions a draft had no approved answer for, drafts that stopped to ask the rep, and data errors.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>When</th><th>Rep</th><th>Flow</th><th>Asked</th><th>Why</th></tr></thead>
+      <tbody id="fail-rows"></tbody></table></div>
+    <p class="note" id="fails-more" style="margin:8px 0 0"></p>
+  </section>
+
   <section class="card" id="feedback">
     <h2>Feedback reports</h2>
-    <p class="note">From the Agent Issues tab: what reps reported through "report issue", newest first. Change a status here and it's saved to the sheet; Fixed also records when.</p>
+    <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when.</p>
     <div class="counts" id="fb-counts"></div>
     <div class="scroll"><table>
       <thead><tr><th>Reported</th><th>By</th><th>Type</th><th>What was wrong</th><th>Status</th><th>Fixed at</th></tr></thead>
       <tbody id="fb"></tbody></table></div>
     <div class="fb-msg" id="fb-msg" role="status"></div>
   </section>
-
-  <section class="card" id="failures">
-    <h2>Not found</h2>
-    <p class="note">Lookups in the selected window that returned nothing, newest first. Most are places with no Cubework location or wording the agent couldn't match.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>When</th><th>Type</th><th>Asked</th><th>Rep</th></tr></thead>
-      <tbody id="fails"></tbody></table></div>
-  </section>
 </div>
 
 <script>
 function start(DATA) {
-  var FLOWS = ['availability', 'pricing', 'site-plan', 'documents', 'nearby', 'tours', 'leads'];
-  var LABEL = {availability: 'Availability', pricing: 'Pricing', 'site-plan': 'Site plan', documents: 'Documents', nearby: 'Nearby', tours: 'Tours', leads: 'Leads'};
-  var COLOR = {availability: 'var(--s1)', pricing: 'var(--s2)', 'site-plan': 'var(--s3)', documents: 'var(--s4)', nearby: 'var(--s5)', tours: 'var(--s6)', leads: 'var(--s7)'};
-  // Agent updates that change lookups, shown as markers on the found-rate chart. Add one line per release (date = day it went live, Pacific).
+  // Agent updates, shown on the test-run panel. Add one line per release (date = day it went live, Pacific).
   var CHANGES = [
     {date: '2026-11-06', label: 'Holds, floors, site plan link'},
     {date: '2026-11-10', label: 'Documents'},
@@ -161,311 +177,310 @@ function start(DATA) {
     {date: '2026-11-17', label: 'Drive times'},
     {date: '2026-12-01', label: 'Lease check'},
     {date: '2026-12-03', label: 'Leads + notes'},
-    {date: '2026-12-08', label: 'Feedback batch, facility leads'}
+    {date: '2026-12-08', label: 'Feedback batch, facility leads'},
+    {date: '2026-12-11', label: 'Pricing with availability, notes rollout'},
+    {date: '2026-12-12', label: 'Drafter v2 data in one call (Justin only)'},
+    {date: '2026-12-13', label: 'Leads from pipeline view, draft logging'}
   ];
-  // Left out of every number: the builder's own testing.
-  var EXCLUDE = ['justin.cho@cubework.com'];
-  var START = '2026-11-05'; // rep logging began
+  var JUSTIN = 'justin.cho@cubework.com', START = '2026-11-05';
   var D = 864e5, now = Date.now(), TZ = 'America/Los_Angeles';
   var dayFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'});
   var whenFmt = new Intl.DateTimeFormat('en-US', {timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
   var nf = new Intl.NumberFormat('en-US');
-  var pct = function (v) { return Math.round(v * 100) + '%'; };
   var el = function (id) { return document.getElementById(id); };
-  var repName = function (r) { return String(r).replace(/@cubework\.com$/, ''); };
+  var low = function (s) { return String(s || '').trim().toLowerCase(); };
+  var repName = function (r) { return String(r || 'unknown').replace(/@cubework\.com$/, ''); };
   var shortDate = function (k) { return new Date(k + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}); };
   var addDays = function (k, n) { return new Date(new Date(k + 'T12:00:00Z').getTime() + n * D).toISOString().slice(0, 10); };
+  var weekOf = function (k) { var d = new Date(k + 'T12:00:00Z'); return addDays(k, -((d.getUTCDay() + 6) % 7)); };
+  var median = function (a) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  var pct = function (v) { return Math.round(v * 100) + '%'; };
+  var plural = function (n, w) { return nf.format(n) + ' ' + w + (n === 1 ? '' : 's'); };
   var today = dayFmt.format(new Date(now));
-  var NS = 'http://www.w3.org/2000/svg';
   function td(tr, text, cls) { var c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; tr.appendChild(c); return c; }
   function emptyRow(tb, cols, text) { var tr = document.createElement('tr'); var c = td(tr, text, 'empty'); c.colSpan = cols; tb.appendChild(tr); }
-  function mkSvg(box, W, H, label) {
-    var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
-    box.appendChild(svg);
-    svg.mk = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); (parent || svg).appendChild(n); return n; };
-    return svg;
-  }
+  function msg(box, text) { var p = document.createElement('p'); p.className = 'empty'; p.textContent = text; box.appendChild(p); }
+  function stamp(t) { var d = new Date(t); return {ms: d.getTime(), date: dayFmt.format(d)}; }
 
-  var log = (DATA.lookups || []).filter(function (r) {
-    var u = String(r.user || '').trim().toLowerCase();
-    return r.timestamp && r.flow && r.flow !== 'nearby-seed' && String(r.asked || '').trim().toLowerCase() !== 'test'
-      && u !== '' && EXCLUDE.indexOf(u) < 0;
+  // ---- Data
+  var lookups = (DATA.lookups || []).filter(function (r) {
+    return r.timestamp && r.flow && r.flow !== 'nearby-seed' && r.flow !== 'draft' && low(r.asked) !== 'test' && low(r.user);
   }).map(function (r) {
-    var t = new Date(r.timestamp);
-    return {ms: t.getTime(), date: dayFmt.format(t), flow: r.flow, asked: String(r.asked || ''), code: String(r.code || ''),
-      found: String(r.found) === 'yes', rep: String(r.user).trim().toLowerCase()};
+    var s = stamp(r.timestamp);
+    return {ms: s.ms, date: s.date, flow: r.flow, asked: String(r.asked || ''), code: String(r.code || ''), found: String(r.found) === 'yes', rep: low(r.user)};
   }).filter(function (r) { return !isNaN(r.ms) && r.date >= START; });
+  var events = (DATA.drafts || []).filter(function (r) { return r.at && low(r.user) && low(r.user) !== 'claude-test'; }).map(function (r) {
+    var s = stamp(r.at);
+    return {ms: s.ms, date: s.date, rep: low(r.user), kind: low(r.kind), draft: r.draft_id, asked: String(r.asked || ''), subject: String(r.subject || ''), misses: String(r.misses || '')};
+  }).sort(function (a, b) { return a.ms - b.ms; });
+  var dlogs = (DATA.draftLogs || []).filter(function (r) { return r.at && low(r.user); }).map(function (r) {
+    var s = stamp(r.at); return {ms: s.ms, date: s.date, rep: low(r.user), t: r.ms || {}, error: String(r.error || '')};
+  });
+  var tests = (DATA.tests || []).filter(function (r) { return r.run_at && r.seconds != null; }).map(function (r) {
+    var s = stamp(r.run_at); return {ms: s.ms, date: s.date, run: r.run || 'Run', test: r.test, turn: r.turn, s: Number(r.seconds), passed: r.passed !== false};
+  });
+  // Each new draft with the number of changes asked for after it (same chat = same draft_id and rep).
+  var drafts = [], open = {};
+  events.forEach(function (e) {
+    var key = e.rep + '|' + e.draft;
+    if (e.kind === 'draft') { var d = {ms: e.ms, date: e.date, rep: e.rep, revisions: 0}; drafts.push(d); open[key] = d; }
+    else if (e.kind === 'revision' && open[key]) open[key].revisions++;
+  });
 
-  // Feedback state (independent of the window)
+  // Feedback
+  var WRONG = ['said something wrong', 'wrong numbers / data', 'missing or wrong hold info', 'internal info in draft', 'wrong location'];
+  var FIT = ["didn't fit", 'draft wording / style'];
+  var groupOf = function (t) { t = low(t); return WRONG.indexOf(t) >= 0 ? 'wrong' : FIT.indexOf(t) >= 0 ? 'fit' : 'other'; };
+  var GROUP = {wrong: 'Said something wrong', fit: "Didn't fit", other: 'Other'};
   var STATUSES = ['New', 'In progress', 'Fixed', "Won't fix"];
   var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
-  var stOf = function (r) { var v = String(r.Status || '').trim(); return v || 'New'; };
-  var isOpen = function (r) { var v = stOf(r).toLowerCase(); return v !== 'fixed' && v !== "won't fix"; };
-  var issues = (DATA.issues || []).filter(function (r) { return r['Reported at']; });
-  var openCount = function () { return issues.filter(isOpen).length; };
-  var baseTakeaway = '';
-  function renderOpen() {
-    var n = openCount();
-    el('k-open').textContent = nf.format(n);
-    el('takeaway').textContent = baseTakeaway + ' ' + nf.format(n) + ' feedback report' + (n === 1 ? '' : 's') + ' open.';
-  }
+  var stOf = function (r) { return String(r.Status || '').trim() || 'New'; };
+  var issues = (DATA.issues || []).filter(function (r) { return r['Reported at']; }).map(function (r) {
+    r.group = groupOf(r['Issue type']); r.rep = low(r['Reported by']) || 'unknown';
+    var iso = r.reported_iso || (String(r['Reported at']).replace(' ', 'T') + ':00-08:00');
+    var s = stamp(iso); r.ms = s.ms; r.date = s.date; r.fixedMs = r.fixed_iso ? new Date(r.fixed_iso).getTime() : null; return r;
+  });
+
   el('stamp').textContent = 'Data as of ' + whenFmt.format(new Date(DATA.at)) + ' Pacific. Reload the page for the latest.';
 
-  // Window
-  function windowOf(w) {
-    if (w === 'all') return {key: 'all', from: START, label: 'since Nov 5', name: 'Since Nov 5', prevFrom: null};
-    var n = Number(w), from = addDays(today, -(n - 1));
-    if (from < START) from = START;
-    return {key: w, n: n, from: from, label: 'last ' + n + ' days', name: 'Last ' + n + ' days',
-      prevFrom: addDays(today, -(2 * n - 1)), prevTo: addDays(today, -n)};
-  }
-
-  function render(w) {
-    var W0 = windowOf(w);
-    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-win') === w)); });
-    document.querySelectorAll('[data-wl]').forEach(function (n) { n.textContent = n.getAttribute('data-wl') + ' · ' + W0.label; });
-    el('rep-col').textContent = W0.name;
-    var cur = log.filter(function (r) { return r.date >= W0.from; });
-    var prev = W0.prevFrom && W0.prevTo >= START ? log.filter(function (r) { return r.date >= W0.prevFrom && r.date <= W0.prevTo; }) : null;
-    var found = cur.filter(function (r) { return r.found; }).length;
-    var reps = {}; cur.forEach(function (r) { reps[r.rep] = (reps[r.rep] || 0) + 1; });
-    var nReps = Object.keys(reps).length;
-    el('k-lookups').textContent = nf.format(cur.length);
-    el('k-reps').textContent = nf.format(nReps);
-    el('k-found').textContent = cur.length ? pct(found / cur.length) : '—';
-    var prevPartial = W0.prevFrom && W0.prevFrom < START;
-    if (!prev) { el('k-change').textContent = W0.key === 'all' ? 'Since rep logging began' : 'No data before Nov 5 to compare'; el('k-found-sub').textContent = 'Lookups that returned data'; }
-    else {
-      el('k-change').textContent = nf.format(prev.length) + ' the ' + W0.n + ' days before' + (prevPartial ? ' (partly before logging began)' : '');
-      var pf = prev.filter(function (r) { return r.found; }).length;
-      el('k-found-sub').textContent = prev.length >= 10 ? pct(pf / prev.length) + ' the ' + W0.n + ' days before' : 'Too few lookups before to compare';
-    }
-    var topRep = Object.keys(reps).sort(function (a, b) { return reps[b] - reps[a]; })[0];
-    var t = nf.format(cur.length) + ' lookups ' + (W0.key === 'all' ? W0.label : 'in the ' + W0.label) + (prev ? ' (' + nf.format(prev.length) + ' the ' + W0.n + ' days before)' : '') + ' from ' + nReps + ' rep' + (nReps === 1 ? '' : 's') + '.';
-    if (cur.length) t += ' ' + pct(found / cur.length) + ' returned data.';
-    if (topRep) t += ' Most active: ' + repName(topRep) + '.';
-    baseTakeaway = t; renderOpen();
-    var days = []; for (var k = W0.from; k <= today; k = addDays(k, 1)) days.push(k);
-    drawFound(days); drawDaily(days, cur); fillReps(cur); fillLocs(cur); fillFails(cur);
-  }
-
-  function drawFound(days) {
-    var box = el('found-chart'); box.innerHTML = '';
-    var by = {}; log.forEach(function (r) { var o = by[r.date] || (by[r.date] = {n: 0, f: 0}); o.n++; if (r.found) o.f++; });
-    var pts = days.map(function (k) {
-      var o = by[k] || {n: 0, f: 0}, rn = 0, rf = 0;
-      for (var i = 0; i < 7; i++) { var q = by[addDays(k, -i)]; if (q) { rn += q.n; rf += q.f; } }
-      return {date: k, n: o.n, rate: o.n ? o.f / o.n : null, roll: rn ? rf / rn : null, rn: rn};
-    });
-    if (!pts.some(function (p) { return p.n; })) { box.textContent = 'No lookups in this window.'; return; }
-    var W = Math.max(300, box.clientWidth), H = 220, B = 22, T = 18, left = 38, R = 8;
-    var y = function (v) { return H - B - v * (H - B - T); };
-    var svg = mkSvg(box, W, H, 'Found rate by day with rolling 7-day rate, ' + days[0] + ' to ' + days[days.length - 1]);
-    var step = (W - left - R) / Math.max(1, days.length - 1);
-    var x = function (i) { return days.length === 1 ? left + (W - left - R) / 2 : left + i * step; };
-    [0, .25, .5, .75, 1].forEach(function (v) {
-      svg.mk('line', {x1: left, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)'});
-      var tx = svg.mk('text', {x: left - 6, y: y(v) + 4, 'text-anchor': 'end'}); tx.textContent = pct(v);
-    });
-    CHANGES.forEach(function (c) {
-      var i = days.indexOf(c.date); if (i < 0) return;
-      var g = svg.mk('g', {'class': 'mark'});
-      svg.mk('line', {x1: x(i), x2: x(i), y1: T - 6, y2: H - B}, g);
-      var tx = svg.mk('text', {x: x(i) + 4, y: T - 6, 'class': 'mk'}, g); tx.textContent = c.label;
-      if (x(i) + 4 + tx.getComputedTextLength() > W) { tx.setAttribute('x', x(i) - 4); tx.setAttribute('text-anchor', 'end'); }
-    });
-    var path = '', on = false;
-    pts.forEach(function (p, i) { if (p.roll == null) { on = false; return; } path += (on ? 'L' : 'M') + x(i) + ' ' + y(p.roll); on = true; });
-    if (path) svg.mk('path', {d: path, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2});
-    var maxN = Math.max.apply(null, pts.map(function (p) { return p.n; })) || 1;
-    pts.forEach(function (p, i) { if (p.rate == null) return; svg.mk('circle', {cx: x(i), cy: y(p.rate), r: 2.5 + 4 * Math.sqrt(p.n / maxN), fill: 'var(--accent)', 'fill-opacity': .35}); });
-    var every = Math.ceil(days.length / Math.max(2, Math.floor((W - left) / 64)));
-    days.forEach(function (k, i) { if (i % every) return; var tx = svg.mk('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}); tx.textContent = shortDate(k);
-      var hw = tx.getComputedTextLength() / 2; if (x(i) + hw > W) tx.setAttribute('x', W - hw); if (x(i) - hw < 0) tx.setAttribute('x', hw); });
-    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.appendChild(tip);
-    svg.addEventListener('pointermove', function (ev) {
-      var rect = svg.getBoundingClientRect(), sx = (ev.clientX - rect.left) * (W / rect.width);
-      var i = Math.round((sx - left) / step); if (days.length === 1) i = 0;
-      if (i < 0 || i >= pts.length) { tip.hidden = true; return; }
-      var p = pts[i]; tip.hidden = false; tip.innerHTML = '';
-      var b = document.createElement('b'); b.textContent = shortDate(p.date); tip.appendChild(b);
-      var a = document.createElement('div'); a.textContent = p.n ? pct(p.rate) + ' of ' + p.n + ' lookups' : 'No lookups'; tip.appendChild(a);
-      if (p.roll != null) { var c = document.createElement('div'); c.textContent = 'Rolling 7 days: ' + pct(p.roll) + ' of ' + p.rn; tip.appendChild(c); }
-      CHANGES.forEach(function (ch) { if (ch.date === p.date) { var m = document.createElement('div'); m.textContent = 'Update: ' + ch.label; tip.appendChild(m); } });
-      var px = ev.clientX - box.getBoundingClientRect().left + 12;
-      tip.style.left = Math.max(0, Math.min(px, box.clientWidth - tip.offsetWidth)) + 'px'; tip.style.top = '8px';
-    });
-    svg.addEventListener('pointerleave', function () { tip.hidden = true; });
-  }
-
-  function drawDaily(days, cur) {
-    var box = el('daily'); box.innerHTML = '';
-    if (!cur.length) { box.textContent = 'No lookups in this window.'; return; }
-    var by = {}; cur.forEach(function (r) { by[r.date] = by[r.date] || {}; by[r.date][r.flow] = (by[r.date][r.flow] || 0) + 1; });
-    var rows = days.map(function (k) { var o = by[k] || {}, row = {date: k, total: 0}; FLOWS.forEach(function (f) { row[f] = o[f] || 0; row.total += row[f]; }); return row; });
-    var W = Math.max(300, box.clientWidth), H = 240, B = 22, T = 8;
-    var max = Math.max.apply(null, rows.map(function (r) { return r.total; })) || 1;
-    var step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
-    if (nice / step < 3) step = step / 2;
-    var ticks = []; for (var v = 0; v <= nice + 1e-9; v += step) ticks.push(v);
-    var y = function (v) { return H - B - (v / nice) * (H - B - T); };
-    var svg = mkSvg(box, W, H, 'Lookups per day by type, ' + rows[0].date + ' to ' + rows[rows.length - 1].date);
-    var left = 0;
-    ticks.forEach(function (v) { var tx = svg.mk('text', {x: 0, y: y(v) + 4}); tx.textContent = nf.format(v); left = Math.max(left, tx.getComputedTextLength()); });
-    left += 8;
-    svg.querySelectorAll('text').forEach(function (n) { n.setAttribute('x', left - 6); n.setAttribute('text-anchor', 'end'); });
-    ticks.forEach(function (v) { svg.mk('line', {x1: left, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grid)'}); });
-    var bw = (W - left) / rows.length, pad = Math.min(4, bw * 0.2);
-    rows.forEach(function (r, i) {
-      var x0 = left + i * bw + pad / 2, base = 0;
-      FLOWS.forEach(function (f) { if (!r[f]) return; svg.mk('rect', {x: x0, width: Math.max(1, bw - pad), y: y(base + r[f]), height: y(base) - y(base + r[f]), fill: COLOR[f]}); base += r[f]; });
-    });
-    var every = Math.ceil(rows.length / Math.max(2, Math.floor((W - left) / 64)));
-    rows.forEach(function (r, i) { if (i % every) return; var tx = svg.mk('text', {x: left + i * bw + bw / 2, y: H - 6, 'text-anchor': 'middle'}); tx.textContent = shortDate(r.date); });
-    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.appendChild(tip);
-    svg.addEventListener('pointermove', function (ev) {
-      var rect = svg.getBoundingClientRect(), sx = (ev.clientX - rect.left) * (W / rect.width);
-      var i = Math.floor((sx - left) / bw);
-      if (i < 0 || i >= rows.length) { tip.hidden = true; return; }
-      var r = rows[i]; tip.hidden = false; tip.innerHTML = '';
-      var b = document.createElement('b'); b.textContent = shortDate(r.date) + ' · ' + r.total; tip.appendChild(b);
-      FLOWS.forEach(function (f) { if (r[f]) { var dv = document.createElement('div'); dv.textContent = LABEL[f] + ': ' + r[f]; tip.appendChild(dv); } });
-      var px = ev.clientX - box.getBoundingClientRect().left + 12;
-      tip.style.left = Math.max(0, Math.min(px, box.clientWidth - tip.offsetWidth)) + 'px'; tip.style.top = '8px';
-    });
-    svg.addEventListener('pointerleave', function () { tip.hidden = true; });
-  }
-
-  function fillReps(cur) {
-    var m = {};
-    cur.forEach(function (r) { var o = m[r.rep] || (m[r.rep] = {rep: r.rep, n: 0, f: 0, last: 0}); o.n++; if (r.found) o.f++; if (r.ms > o.last) o.last = r.ms; });
-    var rows = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n; });
-    var tb = el('reps'); tb.innerHTML = '';
-    if (!rows.length) return emptyRow(tb, 4, 'No rep lookups in this window.');
-    rows.forEach(function (r) {
-      var tr = document.createElement('tr');
-      td(tr, repName(r.rep)); td(tr, nf.format(r.n), 'num'); td(tr, pct(r.f / r.n), 'num'); td(tr, whenFmt.format(new Date(r.last)), 'nw');
-      tb.appendChild(tr);
-    });
-  }
-
-  function fillLocs(cur) {
-    var m = {};
-    cur.forEach(function (r) {
-      if (!r.found || !/^\d+$/.test(r.code) || ['availability', 'pricing', 'site-plan'].indexOf(r.flow) < 0) return;
-      var o = m[r.code] || (m[r.code] = {code: r.code, n: 0, w: {}});
-      o.n++; var w = r.asked.trim().toLowerCase(); if (w) o.w[w] = (o.w[w] || 0) + 1;
-    });
-    var rows = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 10);
-    var tb = el('locs'); tb.innerHTML = '';
-    if (!rows.length) return emptyRow(tb, 3, 'No location lookups in this window.');
-    rows.forEach(function (r) {
-      var words = Object.keys(r.w).sort(function (a, b) { return r.w[b] - r.w[a]; });
-      var tr = document.createElement('tr'); td(tr, r.code); td(tr, words[0] || ''); td(tr, nf.format(r.n), 'num'); tb.appendChild(tr);
-    });
-  }
-
-  function fillFails(cur) {
-    var rows = cur.filter(function (r) { return !r.found; }).sort(function (a, b) { return b.ms - a.ms; });
-    var tb = el('fails'); tb.innerHTML = '';
-    if (!rows.length) return emptyRow(tb, 4, 'No failed lookups in this window.');
-    rows.forEach(function (r) {
-      var tr = document.createElement('tr');
-      td(tr, whenFmt.format(new Date(r.ms)), 'nw');
-      var cell = td(tr, ''); var p = document.createElement('span'); p.className = 'pill'; p.textContent = LABEL[r.flow] || r.flow; cell.appendChild(p);
-      td(tr, r.asked, 'txt'); td(tr, repName(r.rep), 'nw');
-      tb.appendChild(tr);
-    });
-  }
-
-  var lg = el('legend');
-  FLOWS.forEach(function (f) { var s = document.createElement('span'), i = document.createElement('i'); i.style.background = COLOR[f]; s.appendChild(i); s.appendChild(document.createTextNode(LABEL[f])); lg.appendChild(s); });
-
-  var win = '30';
-  try { var saved = localStorage.getItem('du-window'); if (saved === '7' || saved === '30' || saved === 'all') win = saved; } catch (e) {}
+  // ---- Filters
+  var reps = {}; lookups.concat(events).forEach(function (r) { reps[r.rep] = 1; });
+  var sel = el('rep-filter');
+  Object.keys(reps).sort(function (a, b) { return repName(a).localeCompare(repName(b)); }).forEach(function (r) { sel.appendChild(new Option(repName(r), r)); });
+  var state = {win: '30', rep: 'others'};
+  try { var sw = localStorage.getItem('du-window'), sr = localStorage.getItem('du-rep');
+    if (sw === '7' || sw === '30' || sw === 'all') state.win = sw;
+    if (sr && (sr === 'others' || sr === 'all' || reps[sr])) state.rep = sr; } catch (e) {}
+  var repOk = function (r) { return state.rep === 'others' ? r !== JUSTIN : state.rep === 'all' ? true : r === state.rep; };
+  var who = function () { return state.rep === 'others' ? 'everyone but Justin' : state.rep === 'all' ? 'all reps' : repName(state.rep); };
+  function setRep(r) { state.rep = r; sel.value = r; try { localStorage.setItem('du-rep', r); } catch (e) {} render(); }
+  sel.addEventListener('change', function () { setRep(sel.value); });
   document.querySelectorAll('.seg button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      win = b.getAttribute('data-win');
-      try { localStorage.setItem('du-window', win); } catch (e) {}
-      render(win);
-    });
+    b.addEventListener('click', function () { state.win = b.getAttribute('data-win'); try { localStorage.setItem('du-window', state.win); } catch (e) {} render(); });
   });
-  render(win);
-  var lw = el('daily').clientWidth;
-  window.addEventListener('resize', function () { var w = el('daily').clientWidth; if (w !== lw) { lw = w; render(win); } });
 
-  // Feedback table with editable status
+  function render() {
+    sel.value = state.rep;
+    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-win') === state.win)); });
+    var from = state.win === 'all' ? START : addDays(today, -(Number(state.win) - 1));
+    if (from < START) from = START;
+    var winLabel = state.win === 'all' ? 'since Nov 5' : 'in the last ' + state.win + ' days';
+    var inWin = function (r) { return r.date >= from && repOk(r.rep); };
+    var L = lookups.filter(inWin), E = events.filter(inWin), DR = drafts.filter(inWin), DL = dlogs.filter(inWin), I = issues.filter(inWin);
+
+    // Tiles
+    var T = tests.filter(function (t) { return t.date >= from; }), tAll = !T.length;
+    if (tAll) T = tests;
+    var med = median(T.map(function (t) { return t.s; }));
+    el('k-speed').textContent = med == null ? '—' : med.toFixed(1) + ' s';
+    var lastRun = T.length ? T[T.length - 1] : null;
+    el('k-speed-sub').textContent = T.length ? 'Test runs: ' + plural(T.length, 'turn') + ', latest ' + shortDate(lastRun.date) + (tAll ? ' (none in this window)' : '') : 'No timed runs yet';
+    var taken = DR.filter(function (d) { return !d.revisions; }).length;
+    var nRev = DR.reduce(function (s, d) { return s + d.revisions; }, 0);
+    el('k-taken').textContent = DR.length ? pct(taken / DR.length) : '—';
+    el('k-taken-sub').textContent = DR.length ? taken + ' of ' + plural(DR.length, 'draft') + ', ' + plural(nRev, 'change') + ' asked for'
+      : (state.rep === 'others' ? 'No rep drafts yet: drafter v2 is Justin-only' : 'No drafts in this view');
+    var g = {wrong: 0, fit: 0, other: 0}; I.forEach(function (r) { g[r.group]++; });
+    el('k-wrong').textContent = nf.format(g.wrong);
+    el('k-wrong-sub').textContent = g.fit + " didn't fit, " + g.other + ' other, ' + winLabel;
+    var wk = addDays(today, -6), active = {}, ever = {};
+    lookups.concat(events).forEach(function (r) { if (!repOk(r.rep)) return; ever[r.rep] = 1; if (r.date >= wk) active[r.rep] = 1; });
+    el('k-reps').textContent = nf.format(Object.keys(active).length);
+    el('k-reps-sub').textContent = 'of ' + plural(Object.keys(ever).length, 'rep') + ' seen since Nov 5';
+
+    var t = 'Showing ' + who() + ', ' + winLabel + ': ' + plural(L.length + E.length, 'request') + ' from ' + plural(Object.keys(L.concat(E).reduce(function (o, r) { o[r.rep] = 1; return o; }, {})).length, 'rep') + '. ';
+    t += DR.length ? plural(DR.length, 'draft') + ', ' + pct(taken / DR.length) + ' taken without changes. ' : 'No drafts. ';
+    t += plural(g.wrong, 'report') + ' of something wrong, ' + g.fit + " that didn't fit.";
+    el('takeaway').textContent = t;
+
+    drawRuns(T, tAll ? tests.length ? tests[0].date : from : from);
+    drawSources(DL);
+    drawRevisions(DR, from);
+    drawFeedbackWeeks(I, from);
+    fillReps(L, E, DR);
+    fillFails(L, E, DL);
+  }
+
+  function drawRuns(T, from) {
+    var box = el('runs'); box.innerHTML = '';
+    if (!T.length) return msg(box, 'No timed test runs yet.');
+    var byRun = [], idx = {};
+    T.forEach(function (r) { var k = r.run + '|' + r.date; if (!(k in idx)) { idx[k] = byRun.length; byRun.push({run: r.run, date: r.date, ms: r.ms, s: [], pass: 0}); } var o = byRun[idx[k]]; o.s.push(r.s); if (r.passed) o.pass++; });
+    var max = Math.ceil(Math.max.apply(null, T.map(function (r) { return r.s; })) / 5) * 5 || 5;
+    var items = byRun.map(function (o) { return {date: o.date, ms: o.ms, run: o}; })
+      .concat(CHANGES.filter(function (c) { return c.date >= T[0].date && c.date <= today; }).map(function (c) { return {date: c.date, ms: new Date(c.date + 'T00:00:00-08:00').getTime(), change: c}; }))
+      .sort(function (a, b) { return a.ms - b.ms; });
+    items.forEach(function (it) {
+      if (it.change) { var u = document.createElement('div'); u.className = 'upd'; u.textContent = 'Update ' + shortDate(it.change.date) + ': ' + it.change.label; box.appendChild(u); return; }
+      var o = it.run, lo = Math.min.apply(null, o.s), hi = Math.max.apply(null, o.s), m = median(o.s);
+      var row = document.createElement('div'); row.className = 'row';
+      var k = document.createElement('div'); k.className = 'k'; k.textContent = o.run;
+      var sm = document.createElement('small'); sm.textContent = shortDate(o.date); k.appendChild(sm); row.appendChild(k);
+      var rg = document.createElement('div'); rg.className = 'range'; rg.setAttribute('role', 'img');
+      rg.setAttribute('aria-label', o.run + ': median ' + m.toFixed(1) + ' seconds, ' + lo + ' to ' + hi);
+      var ax = document.createElement('div'); ax.className = 'ax'; rg.appendChild(ax);
+      var ln = document.createElement('div'); ln.className = 'ln'; ln.style.left = (lo / max * 100) + '%'; ln.style.width = Math.max(0.5, (hi - lo) / max * 100) + '%'; rg.appendChild(ln);
+      var dot = document.createElement('div'); dot.className = 'dot'; dot.style.left = (m / max * 100) + '%'; rg.appendChild(dot);
+      row.appendChild(rg);
+      var v = document.createElement('div'); v.className = 'v';
+      v.textContent = o.s.length > 1 ? 'Median ' + m.toFixed(1) + ' s · ' + lo + ' to ' + hi + ' s · ' + plural(o.s.length, 'turn') + ', ' + o.pass + ' passed' : m.toFixed(1) + ' s · 1 turn';
+      row.appendChild(v); box.appendChild(row);
+    });
+    var sc = document.createElement('div'); sc.className = 'note'; sc.style.margin = '4px 0 0'; sc.textContent = 'Scale 0 to ' + max + ' s.'; box.appendChild(sc);
+  }
+
+  function drawSources(DL) {
+    var box = el('sources'); box.innerHTML = '';
+    var NAMES = {availability: 'Availability', pricing: 'Pricing', notes: 'Dispatch notes', knowledge: 'Knowledge base', templates: 'Templates', profile: 'Rep profile', compute: 'Calculations'};
+    var sum = {}, cnt = {}, mx = {}, totals = [];
+    DL.forEach(function (r) { Object.keys(r.t || {}).forEach(function (k) { var v = Number(r.t[k]); if (!isFinite(v)) return;
+      if (k === 'total') { totals.push(v); return; } sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; mx[k] = Math.max(mx[k] || 0, v); }); });
+    var keys = Object.keys(sum).sort(function (a, b) { return sum[b] / cnt[b] - sum[a] / cnt[a]; });
+    el('server-note').textContent = DL.length ? 'Average milliseconds per drafting data call, by source, over ' + plural(DL.length, 'call') + '. Average total ' + nf.format(Math.round(totals.reduce(function (s, v) { return s + v; }, 0) / (totals.length || 1))) + ' ms; sources load in parallel, so they overlap.'
+      : 'Average milliseconds per drafting data call, by source.';
+    if (!keys.length) return msg(box, state.rep === 'others' ? 'No drafting data calls from reps yet: drafter v2 is Justin-only.' : 'No drafting data calls in this view.');
+    var top = Math.max.apply(null, keys.map(function (k) { return sum[k] / cnt[k]; })) || 1;
+    keys.forEach(function (k) {
+      var avg = sum[k] / cnt[k];
+      var row = document.createElement('div'); row.className = 'row';
+      var lab = document.createElement('div'); lab.className = 'k'; lab.textContent = NAMES[k] || k; row.appendChild(lab);
+      var tr = document.createElement('div'); tr.className = 'track'; var b = document.createElement('i'); b.className = 'c-acc'; b.style.width = (avg / top * 100) + '%'; tr.appendChild(b); row.appendChild(tr);
+      var v = document.createElement('div'); v.className = 'v'; v.textContent = nf.format(Math.round(avg)) + ' ms average, slowest ' + nf.format(Math.round(mx[k])) + ' ms'; row.appendChild(v);
+      box.appendChild(row);
+    });
+  }
+
+  function weeks(from) { var out = [], w = weekOf(from); while (w <= today) { out.push(w); w = addDays(w, 7); } return out; }
+  function stackRow(box, label, parts, total, text) {
+    var row = document.createElement('div'); row.className = 'row';
+    var k = document.createElement('div'); k.className = 'k'; k.textContent = label; row.appendChild(k);
+    var tr = document.createElement('div'); tr.className = 'track';
+    parts.forEach(function (p) { if (!p.n) return; var i = document.createElement('i'); i.className = p.cls; i.style.width = (p.n / total * 100) + '%'; i.title = p.label + ': ' + p.n; tr.appendChild(i); });
+    row.appendChild(tr);
+    var v = document.createElement('div'); v.className = 'v'; v.textContent = text; row.appendChild(v); box.appendChild(row);
+  }
+  function drawRevisions(DR, from) {
+    var box = el('rev-weeks'); box.innerHTML = '';
+    if (!DR.length) return msg(box, state.rep === 'others' ? 'No rep drafts yet: drafter v2 is Justin-only. Pick "All reps" or Justin to see his.' : 'No drafts in this view. Revisions are counted from Dec 13, when draft logging began.');
+    weeks(from).forEach(function (w) {
+      var ds = DR.filter(function (d) { return weekOf(d.date) === w; }); if (!ds.length) return;
+      var a = ds.filter(function (d) { return !d.revisions; }).length, b = ds.filter(function (d) { return d.revisions >= 1 && d.revisions <= 2; }).length, c = ds.length - a - b;
+      stackRow(box, 'Week of ' + shortDate(w), [{n: a, cls: 'c-ok', label: 'Taken as is'}, {n: b, cls: 'c-mid', label: '1 to 2 changes'}, {n: c, cls: 'c-bad', label: '3 or more'}], ds.length,
+        plural(ds.length, 'draft') + ': ' + a + ' taken as is, ' + b + ' with 1 to 2 changes, ' + c + ' with 3 or more');
+    });
+  }
+  function drawFeedbackWeeks(I, from) {
+    var box = el('fb-weeks'); box.innerHTML = '';
+    var fixed = I.filter(function (r) { return r.fixedMs; }).map(function (r) { return (r.fixedMs - r.ms) / D; });
+    var m = median(fixed);
+    el('fb-split-note').textContent = 'Reports per week by type. Old report types are mapped to the two new ones.' + (m != null ? ' Median time to fix: ' + (m < 1 ? 'under a day' : m.toFixed(1) + ' days') + ' (' + plural(fixed.length, 'fixed report') + ').' : '');
+    if (!I.length) return msg(box, 'No feedback reports in this view.');
+    weeks(from).forEach(function (w) {
+      var rs = I.filter(function (r) { return weekOf(r.date) === w; }); if (!rs.length) return;
+      var c = {wrong: 0, fit: 0, other: 0}; rs.forEach(function (r) { c[r.group]++; });
+      stackRow(box, 'Week of ' + shortDate(w), [{n: c.wrong, cls: 'c-bad', label: 'Said something wrong'}, {n: c.fit, cls: 'c-mid', label: "Didn't fit"}, {n: c.other, cls: 'c-mut', label: 'Other'}], rs.length,
+        plural(rs.length, 'report') + ': ' + c.wrong + ' wrong, ' + c.fit + " didn't fit, " + c.other + ' other');
+    });
+  }
+
+  var FLOW = {availability: 'Availability', pricing: 'Pricing', 'site-plan': 'Site plan', documents: 'Documents', nearby: 'Nearby', tours: 'Tours', leads: 'Leads', inbox: 'Inbox', settings: 'Settings', kb: 'Knowledge', draft: 'Drafts'};
+  function fillReps(L, E, DR) {
+    var tb = el('reps'); tb.innerHTML = '';
+    var by = {};
+    var get = function (r) { return by[r] || (by[r] = {rep: r, lookups: 0, drafts: 0, revisions: 0, flows: {}, last: 0}); };
+    L.forEach(function (r) { var o = get(r.rep); o.lookups++; o.flows[r.flow] = (o.flows[r.flow] || 0) + 1; o.last = Math.max(o.last, r.ms); });
+    E.forEach(function (r) { var o = get(r.rep); o.last = Math.max(o.last, r.ms); if (r.kind === 'revision') o.revisions++; });
+    DR.forEach(function (d) { var o = get(d.rep); o.drafts++; o.flows.draft = (o.flows.draft || 0) + 1; });
+    var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.lookups + b.drafts) - (a.lookups + a.drafts); });
+    if (!rows.length) return emptyRow(tb, 6, 'No requests in this view.');
+    rows.forEach(function (o) {
+      var tr = document.createElement('tr');
+      var c = document.createElement('td'); c.className = 'nw'; var b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = repName(o.rep);
+      b.addEventListener('click', function () { setRep(o.rep); window.scrollTo({top: 0, behavior: 'smooth'}); }); c.appendChild(b); tr.appendChild(c);
+      td(tr, nf.format(o.lookups), 'num'); td(tr, nf.format(o.drafts), 'num'); td(tr, nf.format(o.revisions), 'num');
+      td(tr, Object.keys(o.flows).sort(function (a, b) { return o.flows[b] - o.flows[a]; }).slice(0, 3).map(function (f) { return (FLOW[f] || f) + ' ' + o.flows[f]; }).join(', '));
+      td(tr, o.last ? whenFmt.format(new Date(o.last)) : '', 'nw');
+      tb.appendChild(tr);
+    });
+  }
+
+  function fillFails(L, E, DL) {
+    var tb = el('fail-rows'); tb.innerHTML = ''; el('fails-more').textContent = '';
+    var rows = [];
+    L.forEach(function (r) { if (!r.found) rows.push({ms: r.ms, rep: r.rep, flow: FLOW[r.flow] || r.flow, asked: r.asked, why: r.flow === 'kb' ? 'No approved answer' : 'Not found'}); });
+    E.forEach(function (r) {
+      if (r.misses) rows.push({ms: r.ms, rep: r.rep, flow: 'Drafts', asked: r.asked, why: 'No approved answer: ' + r.misses});
+      if (r.kind === 'asked') rows.push({ms: r.ms, rep: r.rep, flow: 'Drafts', asked: r.asked, why: 'Stopped to ask the rep'});
+    });
+    DL.forEach(function (r) { if (r.error) rows.push({ms: r.ms, rep: r.rep, flow: 'Draft data', asked: '', why: 'Error: ' + r.error}); });
+    rows.sort(function (a, b) { return b.ms - a.ms; });
+    if (!rows.length) return emptyRow(tb, 5, 'Nothing empty or failed in this view.');
+    if (rows.length > 60) el('fails-more').textContent = 'Showing the newest 60 of ' + nf.format(rows.length) + '. Narrow the window or pick a rep to see others.'; else el('fails-more').textContent = '';
+    rows.slice(0, 60).forEach(function (r) {
+      var tr = document.createElement('tr');
+      td(tr, whenFmt.format(new Date(r.ms)), 'nw'); td(tr, repName(r.rep), 'nw'); td(tr, r.flow, 'nw'); td(tr, r.asked, 'txt'); td(tr, r.why, 'txt');
+      tb.appendChild(tr);
+    });
+  }
+
+  render();
+
+  // ---- Feedback table with editable status (all reports, independent of the filters)
   (function () {
-    var msg = el('fb-msg');
+    var box = el('fb-msg');
     function renderCounts() {
-      var byStatus = {}, byType = {};
-      issues.forEach(function (r) {
-        var st = stOf(r), ty = String(r['Issue type'] || 'Other').trim();
-        byStatus[st] = (byStatus[st] || 0) + 1; byType[ty] = (byType[ty] || 0) + 1;
-      });
+      var byStatus = {}, byGroup = {};
+      issues.forEach(function (r) { var st = stOf(r); byStatus[st] = (byStatus[st] || 0) + 1; byGroup[r.group] = (byGroup[r.group] || 0) + 1; });
       var c = el('fb-counts'); c.textContent = '';
-      STATUSES.filter(function (k) { return byStatus[k]; }).concat(Object.keys(byStatus).filter(function (k) { return STATUSES.indexOf(k) < 0; }))
-        .forEach(function (k) { var p = document.createElement('span'); p.className = 'pill ' + slug(k); p.textContent = k + ': ' + byStatus[k]; c.appendChild(p); });
-      Object.keys(byType).forEach(function (k) { var p = document.createElement('span'); p.className = 'pill'; p.textContent = k + ': ' + byType[k]; c.appendChild(p); });
+      STATUSES.filter(function (k) { return byStatus[k]; }).forEach(function (k) { var p = document.createElement('span'); p.className = 'pill ' + slug(k); p.textContent = k + ': ' + byStatus[k]; c.appendChild(p); });
+      ['wrong', 'fit', 'other'].forEach(function (k) { if (!byGroup[k]) return; var p = document.createElement('span'); p.className = 'pill ' + k; p.textContent = GROUP[k] + ': ' + byGroup[k]; c.appendChild(p); });
     }
-    function save(r, sel, fixedCell) {
-      var prev = stOf(r), next = sel.value;
-      sel.disabled = true; msg.textContent = '';
+    function save(r, s, fixedCell) {
+      var prev = stOf(r), next = s.value;
+      s.disabled = true; box.textContent = '';
       fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk},
         body: JSON.stringify({k: DATA.k || '', id: r.row_number, status: next})})
         .then(function (res) { return res.json().catch(function () { return {ok: false, error: 'Unexpected reply (' + res.status + ').'}; }); })
         .then(function (out) {
           if (!out || !out.ok) throw new Error(out && out.error ? out.error : 'Not saved.');
-          r.Status = out.status; r['Fixed at'] = out.fixedAt || '';
-          sel.className = 'st ' + slug(out.status); fixedCell.textContent = r['Fixed at'];
-          renderCounts(); renderOpen();
+          r.Status = out.status; r['Fixed at'] = out.fixedAt || ''; r.fixedMs = out.fixedIso ? new Date(out.fixedIso).getTime() : null;
+          s.className = 'st ' + slug(out.status); fixedCell.textContent = r['Fixed at'];
+          renderCounts(); render();
         })
-        .catch(function (e) {
-          sel.value = prev; sel.className = 'st ' + slug(prev);
-          msg.textContent = 'Couldn\'t save "' + next + '" for the ' + r['Reported at'] + ' report: ' + e.message;
-        })
-        .then(function () { sel.disabled = false; });
+        .catch(function (e) { s.value = prev; s.className = 'st ' + slug(prev); box.textContent = 'Couldn\'t save "' + next + '" for the ' + r['Reported at'] + ' report: ' + e.message; })
+        .then(function () { s.disabled = false; });
     }
     renderCounts();
-    var key = function (r) { return String(r['Reported at']).replace(/ (\d):/, ' 0$1:'); };
-    var rows = issues.slice().sort(function (a, b) { return key(b).localeCompare(key(a)); });
+    var rows = issues.slice().sort(function (a, b) { return b.ms - a.ms; });
     var tb = el('fb');
     if (!rows.length) return emptyRow(tb, 6, 'No feedback reports yet.');
     rows.forEach(function (r, i) {
       var tr = document.createElement('tr');
       td(tr, r['Reported at'], 'nw');
-      td(tr, repName(String(r['Reported by'] || 'unknown').toLowerCase()), 'nw');
-      td(tr, r['Issue type'] || '', 'nw');
+      td(tr, repName(r.rep), 'nw');
+      var tc = td(tr, '', 'nw'); var p = document.createElement('span'); p.className = 'pill ' + r.group; p.textContent = GROUP[r.group]; tc.appendChild(p);
+      if (r.group !== 'other' || low(r['Issue type']) !== 'other') { var orig = document.createElement('div'); orig.className = 'note'; orig.style.margin = '2px 0 0'; orig.textContent = r['Issue type']; tc.appendChild(orig); }
       var wrong = td(tr, r['What was wrong'] || '', 'txt');
-      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'more'; btn.textContent = 'Details';
-      btn.setAttribute('aria-expanded', 'false'); wrong.appendChild(document.createElement('br')); wrong.appendChild(btn);
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'more'; btn.textContent = 'Details'; btn.setAttribute('aria-expanded', 'false');
+      wrong.appendChild(document.createElement('br')); wrong.appendChild(btn);
       var cell = td(tr, '', 'nw');
-      var sel = document.createElement('select'); sel.id = 'st-' + (r.row_number || i);
-      sel.setAttribute('aria-label', 'Status of the ' + r['Reported at'] + ' report');
+      var s = document.createElement('select'); s.id = 'st-' + (r.row_number || i); s.setAttribute('aria-label', 'Status of the ' + r['Reported at'] + ' report');
       var cur = stOf(r);
-      STATUSES.concat(STATUSES.indexOf(cur) < 0 ? [cur] : []).forEach(function (k) { sel.appendChild(new Option(k, k, false, k === cur)); });
-      sel.className = 'st ' + slug(cur);
-      if (!r.row_number || !DATA.statusUrl) sel.disabled = true;
-      cell.appendChild(sel);
+      STATUSES.concat(STATUSES.indexOf(cur) < 0 ? [cur] : []).forEach(function (k) { s.appendChild(new Option(k, k, false, k === cur)); });
+      s.className = 'st ' + slug(cur); if (!r.row_number || !DATA.statusUrl) s.disabled = true;
+      cell.appendChild(s);
       var fixedCell = td(tr, r['Fixed at'] || '', 'nw');
-      sel.addEventListener('change', function () { save(r, sel, fixedCell); });
+      s.addEventListener('change', function () { save(r, s, fixedCell); });
       tb.appendChild(tr);
-      // Full report, shown on "Details".
       var dr = document.createElement('tr'); dr.className = 'detail'; dr.hidden = true;
       var dc = document.createElement('td'); dc.colSpan = 6; var dl = document.createElement('dl');
       ['What I asked', 'Location', 'What the agent did', 'What came back', 'What was wrong', 'Expected', 'Data time'].forEach(function (k) {
-        var dt = document.createElement('dt'); dt.textContent = k; var dd = document.createElement('dd'); dd.textContent = r[k] || '—';
-        dl.appendChild(dt); dl.appendChild(dd);
+        var dt = document.createElement('dt'); dt.textContent = k; var dd = document.createElement('dd'); dd.textContent = r[k] || '—'; dl.appendChild(dt); dl.appendChild(dd);
       });
       dc.appendChild(dl); dr.appendChild(dc); tb.appendChild(dr);
-      btn.addEventListener('click', function () {
-        dr.hidden = !dr.hidden; btn.textContent = dr.hidden ? 'Details' : 'Hide';
-        btn.setAttribute('aria-expanded', String(!dr.hidden));
-      });
+      btn.addEventListener('click', function () { dr.hidden = !dr.hidden; btn.textContent = dr.hidden ? 'Details' : 'Hide'; btn.setAttribute('aria-expanded', String(!dr.hidden)); });
     });
   })();
-
 }
 (function () {
   var FN = 'https://wrifhbakszvadgtqevvr.supabase.co/functions/v1/dashboard', PK = 'sb_publishable_ci4QPyijRLs4iO6RXD78zQ_4Yc7VDBM';
