@@ -41,6 +41,9 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
 .empty{color:var(--muted);padding:8px 0}
+.ybanner{background:#b42318;color:#fff;padding:9px 12px;border-radius:8px;margin:0 0 10px;font-weight:600}
+.yok{color:var(--s8);font-weight:600}.ybad{color:#c0392b;font-weight:600}
+#yardi h3{font-size:.95rem;margin:14px 0 6px}
 .chart{position:relative;width:100%}
 .chart svg{display:block;width:100%;height:auto}
 .chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
@@ -126,6 +129,21 @@ select.st:disabled{opacity:.5;cursor:wait}
     <div class="tile" id="t-taken"><span class="lbl">First drafts taken</span><span class="big" id="k-taken">—</span><span class="sub" id="k-taken-sub">No changes asked for</span></div>
     <div class="tile" id="t-wrong"><span class="lbl">Said something wrong</span><span class="big" id="k-wrong">—</span><span class="sub" id="k-wrong-sub">Feedback reports</span></div>
     <div class="tile" id="t-reps"><span class="lbl">Active reps, last 7 days</span><span class="big" id="k-reps">—</span><span class="sub" id="k-reps-sub">Any request</span></div>
+  </section>
+
+  <section class="card" id="yardi">
+    <h2>Yardi sync</h2>
+    <div class="ybanner" id="y-banner" hidden></div>
+    <p class="note" id="y-sum">No Yardi runs logged yet.</p>
+    <h3>Rep notes waiting to post to Yardi</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Saved</th><th>Rep</th><th>Prospect</th><th>Location</th><th>Tries</th><th>Why not posted</th></tr></thead>
+      <tbody id="y-wait"></tbody></table></div>
+    <details id="y-runs-box"><summary><h3 style="display:inline">Recent runs</h3> <span class="sum" id="y-runs-sum"></span></summary>
+      <div class="scroll"><table>
+        <thead><tr><th>When</th><th>Result</th><th>Run</th><th>Failed step</th><th>Details</th><th>Seconds</th></tr></thead>
+        <tbody id="y-runs"></tbody></table></div>
+    </details>
   </section>
 
   <section class="card big" id="daily-usage">
@@ -266,6 +284,47 @@ function start(DATA) {
   });
 
   el('stamp').textContent = 'Data as of ' + whenFmt.format(new Date(DATA.at)) + ' Pacific. Reload the page for the latest.';
+
+  // Yardi sync (CW-Yardi-Agent): health, notes waiting to post, recent runs. Not affected by the rep/window filters.
+  (function () {
+    var Y = DATA.yardi || {}, runs = Y.runs || [], wait = Y.waiting || [];
+    var when = function (t) { return t ? whenFmt.format(new Date(t)) : ''; };
+    var good = runs.filter(function (r) { return r.ok; })[0], streak = 0;
+    for (var i = 0; i < runs.length && !runs[i].ok; i++) streak++;
+    if (streak >= 2) {
+      var f = runs[0], b = el('y-banner'); b.hidden = false;
+      b.textContent = 'Yardi sync failing: the last ' + streak + ' runs failed at "' + (f.failed_step || '?') + '": ' + String(f.error || '').slice(0, 160) +
+        (good ? '. Last good run ' + when(good.run_at) + '.' : '.') + ' Rep notes keep queuing and post once it is fixed (see the runbook).';
+    }
+    var day = runs.filter(function (r) { return new Date(r.run_at).getTime() > Date.now() - 864e5; });
+    var sum = function (k) { return day.reduce(function (s, r) { var c = r.counts || {}; return s + (c.dry_run ? 0 : (+c[k] || 0)); }, 0); };
+    if (runs.length) el('y-sum').textContent = 'Last good run ' + (good ? when(good.run_at) : 'never') + '. Last 24 hours: ' + plural(day.length, 'run') + ', ' +
+      day.filter(function (r) { return !r.ok; }).length + ' failed, ' + plural(sum('posted'), 'note') + ' posted to Yardi, ' + plural(sum('activity_new'), 'Yardi entry') .replace('entrys', 'entries') +
+      ' pulled in, ' + plural(sum('records_created'), 'deal record') + ' made. Waiting to post: ' + wait.length + '.';
+    var tb = el('y-wait');
+    if (!wait.length) emptyRow(tb, 6, 'None. Every rep note since posting started is in Yardi.');
+    wait.slice().reverse().forEach(function (n) {
+      var tr = document.createElement('tr');
+      td(tr, when(n.created_at)); td(tr, n.author_name || ''); td(tr, n.prospect || ''); td(tr, n.location || '');
+      td(tr, String(n.yardi_post_tries || 0)); td(tr, n.yardi_post_error || 'Not tried yet');
+      tb.appendChild(tr);
+    });
+    var rb = el('y-runs');
+    el('y-runs-sum').textContent = runs.length ? plural(runs.length, 'run') + ' logged' : '';
+    if (!runs.length) emptyRow(rb, 6, 'No runs logged yet.');
+    runs.slice(0, 40).forEach(function (r) {
+      var tr = document.createElement('tr'), c = r.counts || {};
+      td(tr, when(r.run_at)); td(tr, r.ok ? 'OK' : 'Failed', r.ok ? 'yok' : 'ybad'); td(tr, (r.mode || '') + (c.dry_run ? ' (dry run)' : ''));
+      td(tr, r.failed_step || '');
+      var d = r.ok ? [c.deals != null ? nf.format(c.deals) + ' deals' : '', c.records_created ? c.records_created + ' records' : '',
+        c.activity_new ? c.activity_new + ' Yardi entries' : '', c.posted ? c.posted + ' posted' : '', c.post_skipped ? c.post_skipped + ' not posted' : '']
+        .filter(Boolean).join(', ') : String(r.error || '').slice(0, 200);
+      var cell = td(tr, d);
+      if (!r.ok && r.page) cell.title = 'Page: ' + (r.page.url || '') + '\n' + String(r.page.text || '').slice(0, 600);
+      td(tr, r.seconds != null ? String(Math.round(r.seconds)) : '');
+      rb.appendChild(tr);
+    });
+  })();
 
   // ---- Filters
   var reps = {}; lookups.concat(events).forEach(function (r) { reps[r.rep] = 1; });
