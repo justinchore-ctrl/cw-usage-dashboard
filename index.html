@@ -149,7 +149,7 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
       <tbody id="y-posted"></tbody></table></div>
     <details id="y-wait-box"><summary><h3 style="display:inline">Rep notes waiting to post</h3> <span class="sum" id="y-wait-sum"></span></summary>
       <div class="scroll"><table>
-        <thead><tr><th>Saved</th><th>Rep</th><th>Prospect</th><th>Location</th><th>Tries</th><th>Why not posted</th></tr></thead>
+        <thead><tr><th>Saved</th><th>Rep</th><th>Prospect</th><th>Location</th><th>State</th><th>Tries</th><th>Why not posted</th></tr></thead>
         <tbody id="y-wait"></tbody></table></div>
     </details>
     <details id="y-runs-box"><summary><h3 style="display:inline">Recent runs</h3> <span class="sum" id="y-runs-sum"></span></summary>
@@ -325,13 +325,23 @@ function start(DATA) {
         a.target = '_blank'; a.rel = 'noopener'; a.textContent = label; cell.appendChild(a); } else cell.textContent = label;
       pb.appendChild(tr);
     });
-    el('y-wait-sum').textContent = wait.length ? wait.length + ' waiting' + (wait.filter(function (n) { return n.yardi_post_tries; }).length ? ', ' + wait.filter(function (n) { return n.yardi_post_tries; }).length + ' with a problem' : '') : 'none';
+    // State, as the sync treats it: "no Yardi deal" notes retry for 14 days from saving, others for 20 runs; 99 tries = kept in Dispatch only
+    var stateOf = function (n) {
+      var t = +n.yardi_post_tries || 0, e = String(n.yardi_post_error || ''), age = (Date.now() - new Date(n.created_at).getTime()) / 864e5;
+      if (t >= 99) return {k: 'kept', txt: 'Kept in Dispatch only'};
+      if (/no Yardi deal/.test(e)) return age > 14 ? {k: 'gave', txt: 'Gave up: no Yardi deal in 14 days'} : {k: 'deal', txt: 'Waiting for Yardi deal (' + Math.max(1, Math.ceil(14 - age)) + ' days left)'};
+      if (t >= 20) return {k: 'gave', txt: 'Gave up after 20 tries'};
+      return t ? {k: 'retry', txt: 'Retrying'} : {k: 'new', txt: 'Not tried yet'};
+    };
+    var cnt = {}; wait.forEach(function (n) { var k = stateOf(n).k; cnt[k] = (cnt[k] || 0) + 1; });
+    el('y-wait-sum').textContent = wait.length ? [cnt.new && cnt.new + ' not tried yet', cnt.retry && cnt.retry + ' retrying', cnt.deal && cnt.deal + ' waiting for a Yardi deal',
+      cnt.gave && cnt.gave + ' gave up', cnt.kept && cnt.kept + ' kept in Dispatch only'].filter(Boolean).join(', ') : 'none';
     var tb = el('y-wait');
-    if (!wait.length) emptyRow(tb, 6, 'None. Every rep note since posting started is in Yardi.');
+    if (!wait.length) emptyRow(tb, 7, 'None. Every rep note since posting started is in Yardi.');
     wait.slice().reverse().forEach(function (n) {
       var tr = document.createElement('tr');
       td(tr, when(n.created_at)); td(tr, n.author_name || ''); td(tr, n.prospect || ''); td(tr, n.location || '');
-      td(tr, String(n.yardi_post_tries || 0)); td(tr, n.yardi_post_error || 'Not tried yet');
+      td(tr, stateOf(n).txt, 'nw'); td(tr, String(n.yardi_post_tries || 0)); td(tr, n.yardi_post_error || 'Not tried yet');
       tb.appendChild(tr);
     });
     var rb = el('y-runs');
