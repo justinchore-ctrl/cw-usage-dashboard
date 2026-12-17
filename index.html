@@ -101,6 +101,7 @@ tr.detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .counts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 select.st{font:inherit;font-size:12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 8px;cursor:pointer}
 select.st:disabled{opacity:.5;cursor:wait}
+textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;resize:vertical;white-space:normal}
 .fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
 @media (max-width:520px){.row{grid-template-columns:1fr}.row .v{grid-column:1}}
 </style>
@@ -204,7 +205,7 @@ select.st:disabled{opacity:.5;cursor:wait}
 
   <section class="card" id="feedback">
     <h2>Feedback reports</h2>
-    <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when.</p>
+    <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when. Write why in the note box under the status (saved when you click away).</p>
     <div class="counts" id="fb-counts"></div>
     <div class="scroll"><table>
       <thead><tr><th>Reported</th><th>By</th><th>Type</th><th>What was wrong</th><th>Status</th><th>Fixed at</th></tr></thead>
@@ -616,20 +617,22 @@ function start(DATA) {
       STATUSES.filter(function (k) { return byStatus[k]; }).forEach(function (k) { var p = document.createElement('span'); p.className = 'pill ' + slug(k); p.textContent = k + ': ' + byStatus[k]; c.appendChild(p); });
       ['wrong', 'fit', 'other'].forEach(function (k) { if (!byGroup[k]) return; var p = document.createElement('span'); p.className = 'pill ' + k; p.textContent = GROUP[k] + ': ' + byGroup[k]; c.appendChild(p); });
     }
-    function save(r, s, fixedCell) {
-      var prev = stOf(r), next = s.value;
-      s.disabled = true; box.textContent = '';
+    function save(r, s, fixedCell, noteBox) {
+      var prev = stOf(r), next = s.value, body = {k: DATA.k || '', id: r.row_number, status: next};
+      if (noteBox && noteBox.value !== (r.Resolution || '')) body.note = noteBox.value;
+      s.disabled = true; if (noteBox) noteBox.disabled = true; box.textContent = '';
       fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk},
-        body: JSON.stringify({k: DATA.k || '', id: r.row_number, status: next})})
+        body: JSON.stringify(body)})
         .then(function (res) { return res.json().catch(function () { return {ok: false, error: 'Unexpected reply (' + res.status + ').'}; }); })
         .then(function (out) {
           if (!out || !out.ok) throw new Error(out && out.error ? out.error : 'Not saved.');
           r.Status = out.status; r['Fixed at'] = out.fixedAt || ''; r.fixedMs = out.fixedIso ? new Date(out.fixedIso).getTime() : null;
+          if (noteBox) { r.Resolution = out.note || ''; noteBox.value = r.Resolution; }
           s.className = 'st ' + slug(out.status); fixedCell.textContent = r['Fixed at'];
           renderCounts(); render();
         })
         .catch(function (e) { s.value = prev; s.className = 'st ' + slug(prev); box.textContent = 'Couldn\'t save "' + next + '" for the ' + r['Reported at'] + ' report: ' + e.message; })
-        .then(function () { s.disabled = false; });
+        .then(function () { s.disabled = false; if (noteBox) noteBox.disabled = false; });
     }
     renderCounts();
     var rows = issues.slice().sort(function (a, b) { return b.ms - a.ms; });
@@ -650,12 +653,16 @@ function start(DATA) {
       STATUSES.concat(STATUSES.indexOf(cur) < 0 ? [cur] : []).forEach(function (k) { s.appendChild(new Option(k, k, false, k === cur)); });
       s.className = 'st ' + slug(cur); if (!r.row_number || !DATA.statusUrl) s.disabled = true;
       cell.appendChild(s);
+      var nb = document.createElement('textarea'); nb.className = 'fb-note'; nb.value = r.Resolution || ''; nb.placeholder = 'Why (optional)';
+      nb.setAttribute('aria-label', 'Note for the ' + r['Reported at'] + ' report'); if (!r.row_number || !DATA.statusUrl) nb.disabled = true;
+      cell.appendChild(nb);
       var fixedCell = td(tr, r['Fixed at'] || '', 'nw');
-      s.addEventListener('change', function () { save(r, s, fixedCell); });
+      s.addEventListener('change', function () { save(r, s, fixedCell, nb); });
+      nb.addEventListener('change', function () { save(r, s, fixedCell, nb); });
       tb.appendChild(tr);
       var dr = document.createElement('tr'); dr.className = 'detail'; dr.hidden = true;
       var dc = document.createElement('td'); dc.colSpan = 6; var dl = document.createElement('dl');
-      ['What I asked', 'Location', 'What the agent did', 'What came back', 'What was wrong', 'Expected', 'Data time'].forEach(function (k) {
+      ['What I asked', 'Location', 'What the agent did', 'What came back', 'What was wrong', 'Expected', 'Data time', 'Resolution', 'Resolved by', 'Status changed'].forEach(function (k) {
         var dt = document.createElement('dt'); dt.textContent = k; var dd = document.createElement('dd'); dd.textContent = r[k] || '—'; dl.appendChild(dt); dl.appendChild(dd);
       });
       dc.appendChild(dl); dr.appendChild(dc); tb.appendChild(dr);
