@@ -131,26 +131,31 @@ select.st:disabled{opacity:.5;cursor:wait}
     <div class="tile" id="t-reps"><span class="lbl">Active reps, last 7 days</span><span class="big" id="k-reps">—</span><span class="sub" id="k-reps-sub">Any request</span></div>
   </section>
 
-  <section class="card" id="yardi">
-    <h2>Yardi sync</h2>
-    <div class="ybanner" id="y-banner" hidden></div>
-    <p class="note" id="y-sum">No Yardi runs logged yet.</p>
-    <h3>Rep notes waiting to post to Yardi</h3>
-    <div class="scroll"><table>
-      <thead><tr><th>Saved</th><th>Rep</th><th>Prospect</th><th>Location</th><th>Tries</th><th>Why not posted</th></tr></thead>
-      <tbody id="y-wait"></tbody></table></div>
-    <details id="y-runs-box"><summary><h3 style="display:inline">Recent runs</h3> <span class="sum" id="y-runs-sum"></span></summary>
-      <div class="scroll"><table>
-        <thead><tr><th>When</th><th>Result</th><th>Run</th><th>Failed step</th><th>Details</th><th>Seconds</th></tr></thead>
-        <tbody id="y-runs"></tbody></table></div>
-    </details>
-  </section>
-
   <section class="card big" id="daily-usage">
     <h2>Requests per day, by type</h2>
     <p class="note">Each bar is one day, Pacific time: every lookup, lead question, inbox check and new draft. Dashed lines are agent updates.</p>
     <div class="chart" id="daily"></div>
     <div class="legend" id="daily-legend"></div>
+  </section>
+
+  <section class="card" id="yardi">
+    <h2>Yardi sync</h2>
+    <div class="ybanner" id="y-banner" hidden></div>
+    <p class="note" id="y-sum">No Yardi runs logged yet.</p>
+    <h3>Last 5 notes posted to Yardi</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Posted</th><th>Rep</th><th>Saved</th><th>Prospect</th><th>Went to (Yardi deal)</th></tr></thead>
+      <tbody id="y-posted"></tbody></table></div>
+    <details id="y-wait-box"><summary><h3 style="display:inline">Rep notes waiting to post</h3> <span class="sum" id="y-wait-sum"></span></summary>
+      <div class="scroll"><table>
+        <thead><tr><th>Saved</th><th>Rep</th><th>Prospect</th><th>Location</th><th>Tries</th><th>Why not posted</th></tr></thead>
+        <tbody id="y-wait"></tbody></table></div>
+    </details>
+    <details id="y-runs-box"><summary><h3 style="display:inline">Recent runs</h3> <span class="sum" id="y-runs-sum"></span></summary>
+      <div class="scroll"><table>
+        <thead><tr><th>When</th><th>Result</th><th>Run</th><th>Failed step</th><th>Details</th><th>Seconds</th></tr></thead>
+        <tbody id="y-runs"></tbody></table></div>
+    </details>
   </section>
 
   <div class="two">
@@ -309,6 +314,17 @@ function start(DATA) {
     if (runs.length) el('y-sum').textContent = 'Last good run ' + (good ? when(good.run_at) : 'never') + '. Last 24 hours: ' + plural(day.length, 'run') + ', ' +
       day.filter(function (r) { return !r.ok; }).length + ' failed, ' + plural(sum('posted'), 'note') + ' posted to Yardi, ' + plural(sum('activity_new'), 'Yardi entry') .replace('entrys', 'entries') +
       ' pulled in, ' + plural(sum('records_created'), 'deal record') + ' made. Waiting to post: ' + wait.length + '.';
+    var pb = el('y-posted'), posted = Y.posted || [];
+    if (!posted.length) emptyRow(pb, 5, 'No notes posted yet.');
+    posted.forEach(function (n) {
+      var tr = document.createElement('tr');
+      td(tr, when(n.yardi_posted_at)); td(tr, n.author_name || ''); td(tr, when(n.created_at)); td(tr, n.prospect || '');
+      var cell = td(tr, ''), label = n.yardi_deal_label || ((n.prospect || 'deal') + (n.location ? ' (note location: ' + n.location + ')' : ''));
+      if (n.yardi_deal_id) { var a = document.createElement('a'); a.href = 'https://apps.commercialcafe.com/dealmanager/content2/deal/' + n.yardi_deal_id + '/details';
+        a.target = '_blank'; a.rel = 'noopener'; a.textContent = label; cell.appendChild(a); } else cell.textContent = label;
+      pb.appendChild(tr);
+    });
+    el('y-wait-sum').textContent = wait.length ? wait.length + ' waiting' + (wait.filter(function (n) { return n.yardi_post_tries; }).length ? ', ' + wait.filter(function (n) { return n.yardi_post_tries; }).length + ' with a problem' : '') : 'none';
     var tb = el('y-wait');
     if (!wait.length) emptyRow(tb, 6, 'None. Every rep note since posting started is in Yardi.');
     wait.slice().reverse().forEach(function (n) {
@@ -326,7 +342,7 @@ function start(DATA) {
       td(tr, r.failed_step || '');
       var d = c.skipped ? 'Skipped: ' + c.skipped : r.ok ? [c.deals != null ? nf.format(c.deals) + ' deals' : '', c.records_created ? c.records_created + ' records' : '',
         c.activity_new ? c.activity_new + ' Yardi entries' : '', c.posted ? c.posted + ' posted' : '', c.post_skipped ? c.post_skipped + ' not posted' : '']
-        .filter(Boolean).join(', ') : String(r.error || '').slice(0, 200);
+        .filter(Boolean).join(', ') + (r.error ? ' | Warning: ' + String(r.error).slice(0, 160) : '') : String(r.error || '').slice(0, 200);
       var cell = td(tr, d);
       if (!r.ok && r.page) cell.title = 'Page: ' + (r.page.url || '') + '\n' + String(r.page.text || '').slice(0, 600);
       td(tr, r.seconds != null ? String(Math.round(r.seconds)) : '');
