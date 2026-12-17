@@ -296,6 +296,14 @@ function start(DATA) {
       b.textContent = 'Yardi sync failing: the last ' + streak + ' runs failed at "' + (f.failed_step || '?') + '": ' + String(f.error || '').slice(0, 160) +
         (good ? '. Last good run ' + when(good.run_at) + '.' : '.') + ' Rep notes keep queuing and post once it is fixed (see the runbook).';
     }
+    // No run logged for 75+ minutes during schedule hours (6 AM to 10 PM Pacific): scheduled runs may not be executing at all.
+    var hourPT = +new Intl.DateTimeFormat('en-US', {timeZone: TZ, hour: 'numeric', hourCycle: 'h23'}).format(new Date());
+    var lastAt = runs.length ? new Date(runs[0].run_at).getTime() : 0;
+    if (streak < 2 && hourPT >= 7 && hourPT < 22 && Date.now() - lastAt > 75 * 6e4) {
+      var mb = el('y-banner'); mb.hidden = false;
+      mb.textContent = 'No Yardi sync run logged since ' + (lastAt ? when(runs[0].run_at) : 'ever') +
+        '. Scheduled runs may not be executing: check the Yardi sync A/B task history in ItemGPT (a run that cannot use the shell logs nothing).';
+    }
     var day = runs.filter(function (r) { return new Date(r.run_at).getTime() > Date.now() - 864e5; });
     var sum = function (k) { return day.reduce(function (s, r) { var c = r.counts || {}; return s + (c.dry_run ? 0 : (+c[k] || 0)); }, 0); };
     if (runs.length) el('y-sum').textContent = 'Last good run ' + (good ? when(good.run_at) : 'never') + '. Last 24 hours: ' + plural(day.length, 'run') + ', ' +
@@ -314,9 +322,9 @@ function start(DATA) {
     if (!runs.length) emptyRow(rb, 6, 'No runs logged yet.');
     runs.slice(0, 40).forEach(function (r) {
       var tr = document.createElement('tr'), c = r.counts || {};
-      td(tr, when(r.run_at)); td(tr, r.ok ? 'OK' : 'Failed', r.ok ? 'yok' : 'ybad'); td(tr, (r.mode || '') + (c.dry_run ? ' (dry run)' : ''));
+      td(tr, when(r.run_at)); td(tr, c.skipped ? 'Skipped' : r.ok ? 'OK' : 'Failed', c.skipped ? '' : r.ok ? 'yok' : 'ybad'); td(tr, (r.mode || '') + (c.dry_run ? ' (dry run)' : ''));
       td(tr, r.failed_step || '');
-      var d = r.ok ? [c.deals != null ? nf.format(c.deals) + ' deals' : '', c.records_created ? c.records_created + ' records' : '',
+      var d = c.skipped ? 'Skipped: ' + c.skipped : r.ok ? [c.deals != null ? nf.format(c.deals) + ' deals' : '', c.records_created ? c.records_created + ' records' : '',
         c.activity_new ? c.activity_new + ' Yardi entries' : '', c.posted ? c.posted + ' posted' : '', c.post_skipped ? c.post_skipped + ' not posted' : '']
         .filter(Boolean).join(', ') : String(r.error || '').slice(0, 200);
       var cell = td(tr, d);
