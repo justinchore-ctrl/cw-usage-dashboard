@@ -234,6 +234,7 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
       <div><label for="pf-email">Rep email</label><input id="pf-email" type="email" placeholder="name@cubework.com"></div>
       <div><label for="pf-name">Rep name</label><input id="pf-name" type="text" placeholder="First Last"></div>
     </div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--fg);font-size:13px;margin-top:12px"><input type="checkbox" id="pf-tables" style="width:auto"> Unit options as a table (Unit, Type, Size, Monthly rent) instead of bullet lines</label>
     <div id="pf-fields"></div>
     <div class="pf-row" style="margin-top:12px">
       <div><label for="pf-key">Edit key</label><input id="pf-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div>
@@ -746,7 +747,7 @@ function start(DATA) {
     function show() {
       var p = profiles.filter(function (x) { return x.rep_email === pick.value; })[0] || {};
       el('pf-email').value = p.rep_email || ''; el('pf-email').readOnly = !!p.rep_email;
-      el('pf-name').value = p.rep_name || ''; el('pf-status').value = p.status || 'draft';
+      el('pf-name').value = p.rep_name || ''; el('pf-status').value = p.status || 'draft'; el('pf-tables').checked = !!p.unit_tables;
       FIELDS.forEach(function (f) { inputs[f[0]].value = toText(f, p[f[0]]); });
       msg.textContent = ''; msg.className = 'pf-msg';
       var last = log.filter(function (l) { return l.rep_email === p.rep_email; })[0];
@@ -759,7 +760,7 @@ function start(DATA) {
       var key = el('pf-key').value.trim();
       if (!key) { msg.className = 'pf-msg bad'; msg.textContent = 'Enter your edit key first.'; return; }
       try { sessionStorage.setItem('pfKey', key); } catch (e) {}
-      var prof = {rep_email: el('pf-email').value.trim(), rep_name: el('pf-name').value.trim(), status: el('pf-status').value};
+      var prof = {rep_email: el('pf-email').value.trim(), rep_name: el('pf-name').value.trim(), status: el('pf-status').value, unit_tables: el('pf-tables').checked};
       FIELDS.forEach(function (f) { prof[f[0]] = fromText(f, inputs[f[0]].value); });
       var btn = el('pf-save'); btn.disabled = true; msg.className = 'pf-msg'; msg.textContent = 'Saving…';
       fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk},
