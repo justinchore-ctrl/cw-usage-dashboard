@@ -101,6 +101,16 @@ tr.detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .counts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 select.st{font:inherit;font-size:12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 8px;cursor:pointer}
 select.st:disabled{opacity:.5;cursor:wait}
+#profiles label{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
+#profiles textarea,#profiles input,#profiles select{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;box-sizing:border-box}
+#profiles textarea{width:100%;min-height:3.2em;resize:vertical}
+#profiles .pf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+#profiles .pf-row>div{flex:1 1 200px}
+#profiles .pf-row input,#profiles .pf-row select{width:100%}
+#profiles button.pf-save{font:inherit;font-weight:600;padding:7px 16px;border-radius:6px;border:1px solid var(--line);background:var(--fg);color:var(--panel);cursor:pointer}
+#profiles button.pf-save:disabled{opacity:.5;cursor:wait}
+#profiles .pf-msg{font-size:12.5px;margin-top:8px;min-height:1.2em}
+#profiles .pf-msg.bad{color:var(--bad)}
 textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;resize:vertical;white-space:normal}
 .fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
 @media (max-width:520px){.row{grid-template-columns:1fr}.row .v{grid-column:1}}
@@ -212,6 +222,26 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
       <tbody id="fb"></tbody></table></div>
     <div class="fb-msg" id="fb-msg" role="status"></div>
   </section>
+
+  <details class="card" id="profiles">
+    <summary><h2>Rep profiles</h2> <span class="sum" id="pf-sum"></span></summary>
+    <p class="note">How each rep's drafts are written. Only Approved profiles shape drafts; Draft lets you work on one first. Saving needs your edit key. Every save is logged (before and after) for rollback.</p>
+    <div class="pf-row">
+      <div><label for="pf-pick">Rep</label><select id="pf-pick"></select></div>
+      <div><label for="pf-status">Status</label><select id="pf-status"><option value="approved">Approved (live)</option><option value="draft">Draft (not used)</option></select></div>
+    </div>
+    <div class="pf-row">
+      <div><label for="pf-email">Rep email</label><input id="pf-email" type="email" placeholder="name@cubework.com"></div>
+      <div><label for="pf-name">Rep name</label><input id="pf-name" type="text" placeholder="First Last"></div>
+    </div>
+    <div id="pf-fields"></div>
+    <div class="pf-row" style="margin-top:12px">
+      <div><label for="pf-key">Edit key</label><input id="pf-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div>
+      <div style="flex:0 0 auto"><button type="button" class="pf-save" id="pf-save">Save profile</button></div>
+    </div>
+    <div class="pf-msg" id="pf-msg" role="status"></div>
+    <p class="note" id="pf-log"></p>
+  </details>
 </div>
 
 <script>
@@ -678,6 +708,75 @@ function start(DATA) {
       dc.appendChild(dl); dr.appendChild(dc); tb.appendChild(dr);
       btn.addEventListener('click', function () { dr.hidden = !dr.hidden; btn.textContent = dr.hidden ? 'Details' : 'Hide'; btn.setAttribute('aria-expanded', String(!dr.hidden)); });
     });
+  })();
+
+  // ---- Rep profile editor (saving needs the PROFILE_KEY edit key; kept for this browser tab only)
+  (function () {
+    var profiles = (DATA.profiles || []).slice(), log = DATA.profileLog || [];
+    var FIELDS = [
+      ['greeting', 'Greeting', 2], ['sign_off', 'Sign-off (write "None" for no sign-off)', 2], ['length', 'Length', 2],
+      ['structure', 'Structure (order of parts, tables, bullets)', 5], ['register', 'Tone', 2], ['openings', 'Openings', 3],
+      ['asks', 'Asks', 3], ['bad_news', 'Bad news', 3], ['subject_style', 'Subject lines', 2],
+      ['phrases_use', 'Phrases they use (one per line)', 4, 'lines'], ['phrases_avoid', 'Phrases to avoid (one per line)', 4, 'lines'],
+      ['examples', 'Example emails (separate examples with a line of -----)', 10, 'examples']];
+    var box = el('pf-fields'), pick = el('pf-pick'), msg = el('pf-msg'), inputs = {};
+    FIELDS.forEach(function (f) {
+      var lab = document.createElement('label'); lab.htmlFor = 'pf-' + f[0]; lab.textContent = f[1];
+      var ta = document.createElement('textarea'); ta.id = 'pf-' + f[0]; ta.rows = f[2];
+      box.appendChild(lab); box.appendChild(ta); inputs[f[0]] = ta;
+    });
+    try { var saved = sessionStorage.getItem('pfKey'); if (saved) el('pf-key').value = saved; } catch (e) {}
+    var toText = function (f, v) {
+      if (f[3] === 'lines') return (v || []).join('\n');
+      if (f[3] === 'examples') return (v || []).join('\n-----\n');
+      return v || '';
+    };
+    var fromText = function (f, t) {
+      if (f[3] === 'lines') return t.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (f[3] === 'examples') return t.split(/\n-{5,}\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      return t;
+    };
+    function fillPick(sel) {
+      pick.innerHTML = '';
+      profiles.forEach(function (p) { pick.appendChild(new Option((p.rep_name || p.rep_email) + (p.status === 'approved' ? '' : ' (draft)'), p.rep_email)); });
+      pick.appendChild(new Option('+ Add a rep', ''));
+      pick.value = sel != null ? sel : (profiles[0] ? profiles[0].rep_email : '');
+      show();
+    }
+    function show() {
+      var p = profiles.filter(function (x) { return x.rep_email === pick.value; })[0] || {};
+      el('pf-email').value = p.rep_email || ''; el('pf-email').readOnly = !!p.rep_email;
+      el('pf-name').value = p.rep_name || ''; el('pf-status').value = p.status || 'draft';
+      FIELDS.forEach(function (f) { inputs[f[0]].value = toText(f, p[f[0]]); });
+      msg.textContent = ''; msg.className = 'pf-msg';
+      var last = log.filter(function (l) { return l.rep_email === p.rep_email; })[0];
+      el('pf-log').textContent = p.rep_email ? ('Last saved ' + (p.updated_at ? new Date(p.updated_at).toLocaleString('en-US', {timeZone: 'America/Los_Angeles'}) + ' Pacific' : 'unknown') +
+        (last ? ' by ' + last.changed_by : '') + '. Source: ' + (p.source || '—')) : 'New rep: fill in the email and name, then the fields you want.';
+    }
+    pick.addEventListener('change', show);
+    el('pf-sum').textContent = profiles.length ? profiles.filter(function (p) { return p.status === 'approved'; }).length + ' approved of ' + profiles.length : 'none yet';
+    el('pf-save').addEventListener('click', function () {
+      var key = el('pf-key').value.trim();
+      if (!key) { msg.className = 'pf-msg bad'; msg.textContent = 'Enter your edit key first.'; return; }
+      try { sessionStorage.setItem('pfKey', key); } catch (e) {}
+      var prof = {rep_email: el('pf-email').value.trim(), rep_name: el('pf-name').value.trim(), status: el('pf-status').value};
+      FIELDS.forEach(function (f) { prof[f[0]] = fromText(f, inputs[f[0]].value); });
+      var btn = el('pf-save'); btn.disabled = true; msg.className = 'pf-msg'; msg.textContent = 'Saving…';
+      fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk},
+        body: JSON.stringify({k: DATA.k || '', action: 'profile_save', pk: key, profile: prof})})
+        .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'Unexpected reply (' + r.status + ').'}; }); })
+        .then(function (out) {
+          if (!out || !out.ok) throw new Error(out && out.error ? out.error : 'Not saved.');
+          var i = profiles.map(function (p) { return p.rep_email; }).indexOf(out.profile.rep_email);
+          if (i >= 0) profiles[i] = out.profile; else profiles.push(out.profile);
+          log.unshift({rep_email: out.profile.rep_email, changed_by: 'Justin (dashboard)', changed_at: new Date().toISOString()});
+          fillPick(out.profile.rep_email);
+          msg.className = 'pf-msg'; msg.textContent = 'Saved. ' + (out.profile.status === 'approved' ? 'Live for their next draft.' : 'Saved as draft: not used in drafts yet.');
+        })
+        .catch(function (e) { msg.className = 'pf-msg bad'; msg.textContent = 'Couldn\'t save: ' + e.message; })
+        .then(function () { btn.disabled = false; });
+    });
+    fillPick();
   })();
 }
 (function () {
