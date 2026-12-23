@@ -130,6 +130,25 @@ select.st:disabled{opacity:.5;cursor:wait}
 #kbs label.ks-loc{display:block;color:var(--fg);font-size:13px;margin:2px 0;break-inside:avoid;cursor:pointer}
 #kbs label.ks-loc input{width:auto;margin:0 4px 0 0;vertical-align:-1px}
 #kbs .ks-code{font-size:11px;color:var(--muted)}
+#kbg label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+#kbg textarea,#kbg input,#kbg select{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;box-sizing:border-box;width:100%}
+#kbg textarea{min-height:3.2em;resize:vertical}
+#kbg .ks-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+#kbg .ks-head{font-size:12.5px;color:var(--muted)}
+#kbg .ks-fact{margin:6px 0;font-size:14px}
+#kbg .ks-conflict{font-size:12.5px;color:var(--bad);margin:4px 0}
+#kbg .pf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+#kbg .pf-row>div{flex:1 1 150px}
+#kbg button{font:inherit;font-weight:600;padding:6px 14px;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:var(--panel);color:var(--fg)}
+#kbg button.ok{background:var(--fg);color:var(--panel)}
+#kbg button:disabled{opacity:.5;cursor:wait}
+#kbg .pf-msg{font-size:12.5px;margin-top:6px;min-height:1.2em}
+#kbg .pf-msg.bad{color:var(--bad)}
+#kbg .ks-pick{border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px}
+#kbg .ks-grid{max-height:220px;overflow:auto;columns:2 260px;column-gap:16px;margin-top:6px}
+#kbg label.ks-loc{display:block;color:var(--fg);font-size:13px;margin:2px 0;break-inside:avoid;cursor:pointer}
+#kbg label.ks-loc input{width:auto;margin:0 4px 0 0;vertical-align:-1px}
+#kbg .ks-code{font-size:11px;color:var(--muted)}
 textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;resize:vertical;white-space:normal}
 .fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
 @media (max-width:520px){.row{grid-template-columns:1fr}.row .v{grid-column:1}}
@@ -203,9 +222,16 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
       <tbody id="reps"></tbody></table></div>
   </section>
 
+  <section class="card" id="kbg">
+    <h2>KB gaps <span class="sum" id="kbg-sum"></span></h2>
+    <p class="note">Questions drafts couldn't answer, most asked first. Write an answer and it's live in the knowledge base — the next draft on it is covered. Needs your edit key.</p>
+    <div class="pf-row"><div><label for="kbg-key">Edit key</label><input id="kbg-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div></div>
+    <div id="kbg-list"></div>
+  </section>
+
   <section class="card" id="fails">
     <h2>Empty or failed answers</h2>
-    <p class="note">Newest first: lookups that found nothing, questions a draft had no approved answer for, drafts that stopped to ask the rep, and data errors.</p>
+    <p class="note">Newest first: lookups that found nothing, drafts that stopped to ask the rep, and data errors. Questions drafts couldn't answer are in KB gaps above.</p>
     <div class="scroll"><table>
       <thead><tr><th>When</th><th>Rep</th><th>Flow</th><th>Asked</th><th>Why</th></tr></thead>
       <tbody id="fail-rows"></tbody></table></div>
@@ -567,9 +593,8 @@ function start(DATA) {
   function fillFails(L, E, DL) {
     var tb = el('fail-rows'); tb.innerHTML = ''; el('fails-more').textContent = '';
     var rows = [];
-    L.forEach(function (r) { if (!r.found) rows.push({ms: r.ms, rep: r.rep, flow: FLOW[r.flow] || r.flow, asked: r.asked, why: r.flow === 'kb' ? 'No approved answer' : 'Not found'}); });
+    L.forEach(function (r) { if (!r.found && r.flow !== 'kb') rows.push({ms: r.ms, rep: r.rep, flow: FLOW[r.flow] || r.flow, asked: r.asked, why: 'Not found'}); });
     E.forEach(function (r) {
-      if (r.misses) rows.push({ms: r.ms, rep: r.rep, flow: 'Drafts', asked: r.asked, why: 'No approved answer: ' + r.misses});
       if (r.kind === 'asked') rows.push({ms: r.ms, rep: r.rep, flow: 'Drafts', asked: r.asked, why: 'Stopped to ask the rep'});
     });
     DL.forEach(function (r) { if (r.error) rows.push({ms: r.ms, rep: r.rep, flow: 'Draft data', asked: '', why: 'Error: ' + r.error}); });
@@ -841,7 +866,83 @@ function start(DATA) {
         done.appendChild(mk('div', (s.status === 'approved' ? 'Approved' : 'Rejected') + ' ' + pac(s.reviewed_at) + ' \u2014 ' + (s.suggested_by || 'unknown') + ': \u201c' + s.fact + '\u201d' + (k ? ' \u2192 ' + where(k) : '') + (s.review_note ? ' (' + s.review_note + ')' : '')));
       });
     }
-    render();
+    var gkey = el('kbg-key');
+    try { var _gs = sessionStorage.getItem('pfKey'); if (_gs) gkey.value = _gs; } catch (e) {}
+    function renderGaps() {
+      var host = el('kbg-list'); if (!host) return; host.innerHTML = '';
+      var g = {};
+      function addGap(text, when, rep, asked, code) {
+        var t = String(text == null ? '' : text).trim(); if (!t) return;
+        var o = g[t.toLowerCase()] || (g[t.toLowerCase()] = {text: t, n: 0, last: 0, reps: {}, asked: asked || t, codes: {}});
+        o.n++; var ms = Date.parse(when) || 0; if (ms > o.last) { o.last = ms; o.asked = asked || t; }
+        if (rep) o.reps[rep] = 1; if (code) o.codes[String(code)] = 1;
+      }
+      (DATA.drafts || []).forEach(function (r) { if (r.misses) addGap(r.misses, r.at, r.user, r.asked, null); });
+      (DATA.lookups || []).forEach(function (r) { if (!r.found && r.flow === 'kb') addGap(r.asked, r.timestamp, r.user, r.asked, r.code); });
+      var arr = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.n - a.n || b.last - a.last; });
+      el('kbg-sum').textContent = arr.length ? arr.length + (arr.length > 1 ? ' gaps' : ' gap') : 'none';
+      if (!arr.length) { host.appendChild(mk('p', 'No unanswered questions in this view.', 'note')); return; }
+      arr.forEach(function (o) { host.appendChild(gapItem(o)); });
+    }
+    function gapItem(o) {
+      var box = mk('div', null, 'ks-item');
+      var head = mk('div', null, 'ks-head');
+      head.appendChild(mk('strong', 'Asked ' + o.n + '\u00d7'));
+      head.appendChild(document.createTextNode(' \u00b7 last ' + whenFmt.format(new Date(o.last)) + ' \u00b7 ' + Object.keys(o.reps).map(repName).join(', ')));
+      box.appendChild(head);
+      box.appendChild(mk('div', '\u201c' + o.asked + '\u201d', 'ks-fact'));
+      var r1 = mk('div', null, 'pf-row');
+      var topic = field(r1, 'Topic', mk('input'));
+      topic.setAttribute('list', 'ks-topics'); topic.placeholder = 'Short name, e.g. Gate hours'; topic.value = o.text.length <= 48 ? o.text : '';
+      box.appendChild(r1);
+      var ans = document.createElement('textarea'); ans.rows = 2; ans.placeholder = 'Write the answer Dispatch should give';
+      box.appendChild(mk('label', 'Answer (what Dispatch will say)')); box.appendChild(ans);
+      var r2 = mk('div', null, 'pf-row');
+      var aud = field(r2, 'Audience', sel([['prospect', 'Prospect (can go in emails)'], ['internal', 'Internal (reps only)']], 'prospect'));
+      var kind = field(r2, 'Kind', sel([['policy', 'Policy'], ['process', 'Process'], ['faq', 'FAQ']], 'faq'));
+      var scope = field(r2, 'Applies to', sel([['all', 'All locations'], ['pick', 'Selected locations']], 'all'));
+      box.appendChild(r2);
+      var pick = mk('div', null, 'ks-pick'); pick.style.display = 'none';
+      var search = mk('input'); search.placeholder = 'Search locations (name, city or code)'; pick.appendChild(search);
+      var chosen = mk('div', '', 'ks-head'); pick.appendChild(chosen);
+      var grid = mk('div', null, 'ks-grid'); pick.appendChild(grid);
+      var checks = {}, seed = Object.keys(o.codes);
+      locs.forEach(function (l) {
+        var lab = document.createElement('label'); lab.className = 'ks-loc';
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = String(l.code); cb.checked = seed.indexOf(String(l.code)) >= 0;
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + locName(l.code) + ' ')); lab.appendChild(mk('span', l.code, 'ks-code'));
+        lab.dataset.q = (locName(l.code) + ' ' + l.address + ' ' + l.code).toLowerCase();
+        grid.appendChild(lab); checks[l.code] = cb; cb.addEventListener('change', upd);
+      });
+      search.addEventListener('input', function () { var q = search.value.trim().toLowerCase(); Array.prototype.forEach.call(grid.children, function (lab) { lab.style.display = !q || lab.dataset.q.indexOf(q) >= 0 ? '' : 'none'; }); });
+      box.appendChild(pick);
+      function codesChosen() { return scope.value === 'pick' ? Object.keys(checks).filter(function (c) { return checks[c].checked; }) : []; }
+      function upd() { pick.style.display = scope.value === 'pick' ? '' : 'none'; var cs = codesChosen(); chosen.textContent = scope.value === 'pick' ? (cs.length ? cs.length + ' selected: ' + names(cs) : 'None selected yet') : ''; }
+      scope.addEventListener('change', upd); upd();
+      var r3 = mk('div', null, 'pf-row'); var bd = mk('div'); bd.style.flex = '0 0 auto';
+      var ok = mk('button', 'Add to knowledge base', 'ok'); ok.type = 'button'; bd.appendChild(ok); r3.appendChild(bd); box.appendChild(r3);
+      var msg = mk('div', '', 'pf-msg'); box.appendChild(msg);
+      ok.addEventListener('click', function () {
+        var key = gkey.value.trim();
+        if (!key) { msg.className = 'pf-msg bad'; msg.textContent = 'Enter your edit key first.'; return; }
+        if (!topic.value.trim() || !ans.value.trim()) { msg.className = 'pf-msg bad'; msg.textContent = 'Topic and answer are required.'; return; }
+        var cs = codesChosen();
+        if (scope.value !== 'all' && !cs.length) { msg.className = 'pf-msg bad'; msg.textContent = 'Pick at least one location.'; return; }
+        try { sessionStorage.setItem('pfKey', key); } catch (e) {}
+        var body = {k: DATA.k || '', action: 'kb_create', pk: key, entry: {topic: topic.value, answer: ans.value, audience: aud.value, kind: kind.value, scope: scope.value === 'all' ? 'company' : 'location', codes: cs}};
+        ok.disabled = true; msg.className = 'pf-msg'; msg.textContent = 'Saving\u2026';
+        fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk}, body: JSON.stringify(body)})
+          .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'Unexpected reply (' + r.status + ').'}; }); })
+          .then(function (out) {
+            if (!out || !out.ok) throw new Error(out && out.error ? out.error : 'Not saved.');
+            if (out.entry) kb.push(out.entry); fillTopics();
+            box.innerHTML = ''; box.appendChild(mk('div', 'Added to the knowledge base \u2014 \u201c' + topic.value + '\u201d. Next draft on this is covered.', 'ks-head'));
+          })
+          .catch(function (e) { msg.className = 'pf-msg bad'; msg.textContent = "Couldn't save: " + e.message; ok.disabled = false; });
+      });
+      return box;
+    }
+    render(); renderGaps();
   })();
 }
 (function () {
