@@ -230,13 +230,15 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <details><summary class="note">Handled (added or dismissed)</summary><div id="kbg-done" class="note"></div></details>
   </section>
 
-  <section class="card" id="kblist">
-    <h2>Knowledge base <span class="sum" id="kblist-sum"></span></h2>
-    <p class="note">Approved entries Dispatch uses in drafts. Newest first; an entry you just added from a gap lands at the top, highlighted.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>Topic</th><th>Applies to</th><th>Audience</th><th>Kind</th></tr></thead>
-      <tbody id="kblist-rows"></tbody></table></div>
-  </section>
+  <details class="card" id="kblist">
+    <summary><h2>Knowledge base</h2> <span class="sum" id="kblist-sum"></span></summary>
+    <p class="note">Approved entries Dispatch uses in drafts. Search by topic, location, audience or kind. An entry you just added from a gap jumps to the top, highlighted.</p>
+    <input id="kblist-search" type="search" placeholder="Search entries… (topic, location, audience, kind)" autocomplete="off" style="font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;box-sizing:border-box;width:100%;margin-bottom:8px">
+    <div class="scroll" style="max-height:380px;overflow:auto">
+      <table>
+        <thead><tr><th>Topic</th><th>Applies to</th><th>Audience</th><th>Kind</th></tr></thead>
+        <tbody id="kblist-rows"></tbody></table></div>
+  </details>
 
   <section class="card" id="feedback">
     <h2>Feedback reports</h2>
@@ -959,19 +961,34 @@ function start(DATA) {
       });
       return box;
     }
+    function applyKbSearch() {
+      var inp = el('kblist-search'), host = el('kblist-rows'); if (!inp || !host) return;
+      var q = inp.value.trim().toLowerCase(), shown = 0, total = 0;
+      Array.prototype.forEach.call(host.children, function (tr) {
+        if (!tr.dataset || tr.dataset.q === undefined) return;
+        total++; var ok = !q || tr.dataset.q.indexOf(q) >= 0;
+        tr.style.display = ok ? '' : 'none'; if (ok) shown++;
+      });
+      if (total) el('kblist-sum').textContent = q ? shown + ' of ' + total : total + ' entries';
+    }
     function renderKbList(highlightId) {
       var host = el('kblist-rows'); if (!host) return; host.innerHTML = '';
       var rows = (kb || []).slice().sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
       el('kblist-sum').textContent = rows.length ? rows.length + ' entries' : 'none';
       if (!rows.length) { emptyRow(host, 4, 'No knowledge base entries yet.'); return; }
+      var hiRow = null;
       rows.forEach(function (e) {
-        var tr = document.createElement('tr');
-        if (highlightId && e.id === highlightId) { tr.style.background = 'var(--line)'; tr.style.fontWeight = '600'; }
-        td(tr, String(e.topic || ''), 'txt'); td(tr, where(e), 'nw');
+        var tr = document.createElement('tr'); var loc = where(e);
+        tr.dataset.q = (String(e.topic || '') + ' ' + String(e.answer || '') + ' ' + loc + ' ' + (e.audience || '') + ' ' + (e.kind || '') + ' ' + (e.scope_value || '')).toLowerCase();
+        if (highlightId && e.id === highlightId) { tr.style.background = 'var(--line)'; tr.style.fontWeight = '600'; hiRow = tr; }
+        td(tr, String(e.topic || ''), 'txt'); td(tr, loc, 'nw');
         td(tr, e.audience === 'internal' ? 'Internal' : 'Prospect', 'nw'); td(tr, e.kind || '', 'nw');
         host.appendChild(tr);
       });
+      applyKbSearch();
+      if (highlightId) { var d = el('kblist'); if (d && !d.open) d.open = true; if (hiRow && hiRow.scrollIntoView) hiRow.scrollIntoView({block: 'nearest'}); }
     }
+    var _kbs = el('kblist-search'); if (_kbs) _kbs.addEventListener('input', applyKbSearch);
     render(); renderGaps(); renderKbList();
   })();
 }
