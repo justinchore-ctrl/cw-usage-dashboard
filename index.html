@@ -152,10 +152,22 @@ select.st:disabled{opacity:.5;cursor:wait}
 textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;resize:vertical;white-space:normal}
 .fb-msg{font-size:12px;color:var(--bad);min-height:1.2em;margin-top:6px}
 @media (max-width:520px){.row{grid-template-columns:1fr}.row .v{grid-column:1}}
+.nav{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg);padding:10px 0;margin:0 0 -8px}
+.nav a{font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.nav a:hover{color:var(--fg);border-color:var(--muted)}
+.nav .navlbl{font-size:11px;color:var(--muted);margin-right:2px;text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="nav" aria-label="Sections">
+    <span class="navlbl">Jump to</span>
+    <a href="#overview">Overview</a>
+    <a href="#by-rep">Reps</a>
+    <a href="#kbg">Gaps</a>
+    <a href="#kblist">Knowledge base</a>
+    <a href="#review">Review</a>
+  </nav>
   <header>
     <div class="bar">
       <h1>Dispatch Agent Usage</h1>
@@ -173,7 +185,7 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <div class="stamp" id="stamp"></div>
   </header>
 
-  <section class="tiles" aria-label="Headline numbers">
+  <section class="tiles" id="overview" aria-label="Headline numbers">
     <div class="tile" id="t-speed"><span class="lbl">Median draft time</span><span class="big" id="k-speed">—</span><span class="sub" id="k-speed-sub">Test runs</span></div>
     <div class="tile" id="t-taken"><span class="lbl">First drafts taken</span><span class="big" id="k-taken">—</span><span class="sub" id="k-taken-sub">No changes asked for</span></div>
     <div class="tile" id="t-wrong"><span class="lbl">Said something wrong</span><span class="big" id="k-wrong">—</span><span class="sub" id="k-wrong-sub">Feedback reports</span></div>
@@ -187,6 +199,44 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <div class="legend" id="daily-legend"></div>
   </section>
 
+  <section class="card" id="by-rep">
+    <h2>Requests by rep</h2>
+    <p class="note">Lookups and drafts in the selected window. Click a rep to show only them across the page.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Rep</th><th class="num">Lookups</th><th class="num">Drafts</th><th class="num">Revisions</th><th>Most used</th><th>Last active</th></tr></thead>
+      <tbody id="reps"></tbody></table></div>
+  </section>
+
+  <details class="card" id="kbg">
+    <summary><h2>KB gaps</h2> <span class="sum" id="kbg-sum"></span></summary>
+    <p class="note">Questions drafts couldn't answer, most asked first. Write an answer and it's live in the knowledge base — the next draft on it is covered. Needs your edit key.</p>
+    <div class="pf-row"><div><label for="kbg-key">Edit key</label><input id="kbg-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div></div>
+    <div id="kbg-list" style="max-height:620px;overflow:auto"></div>
+    <details><summary class="note">Handled (added or dismissed)</summary><div id="kbg-done" class="note"></div></details>
+  </details>
+
+  <details class="card" id="kblist">
+    <summary><h2>Knowledge base</h2> <span class="sum" id="kblist-sum"></span></summary>
+    <p class="note">Approved entries Dispatch uses in drafts. Search by topic, location, audience or kind. An entry you just added from a gap jumps to the top, highlighted.</p>
+    <input id="kblist-search" type="search" placeholder="Search entries… (topic, location, audience, kind)" autocomplete="off" style="font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;box-sizing:border-box;width:100%;margin-bottom:8px">
+    <div class="scroll" style="max-height:380px;overflow:auto">
+      <table>
+        <thead><tr><th>Topic</th><th>Applies to</th><th>Audience</th><th>Kind</th></tr></thead>
+        <tbody id="kblist-rows"></tbody></table></div>
+  </details>
+
+  <details class="card" id="review">
+    <summary><h2>Review</h2> <span class="sum" id="review-sum"></span></summary>
+    <p class="note">Feedback reports plus the quality charts — wrong vs didn’t fit and server time by data source. Collapsed by default; open to work a report.</p>
+  <section class="card" id="feedback">
+    <h2>Feedback reports</h2>
+    <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when. Write why in the note box under the status (saved when you click away).</p>
+    <div class="counts" id="fb-counts"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Reported</th><th>By</th><th>Type</th><th>What was wrong</th><th>Status</th><th>Fixed at</th></tr></thead>
+      <tbody id="fb"></tbody></table></div>
+    <div class="fb-msg" id="fb-msg" role="status"></div>
+  </section>
   <div class="two">
     <section class="card" id="fb-split">
       <h2>Feedback: wrong vs didn't fit</h2>
@@ -200,6 +250,7 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
       <div class="rows" id="sources"></div>
     </section>
   </div>
+  </details>
 
   <details class="card" id="test-runs">
     <summary><h2>Draft time, test runs</h2><span class="sum" id="runs-sum"></span></summary>
@@ -214,41 +265,6 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <div class="legend"><span><i class="c-ok"></i>Taken as is</span><span><i class="c-mid"></i>1 to 2 changes</span><span><i class="c-bad"></i>3 or more</span></div>
   </details>
 
-  <section class="card" id="by-rep">
-    <h2>Requests by rep</h2>
-    <p class="note">Lookups and drafts in the selected window. Click a rep to show only them across the page.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>Rep</th><th class="num">Lookups</th><th class="num">Drafts</th><th class="num">Revisions</th><th>Most used</th><th>Last active</th></tr></thead>
-      <tbody id="reps"></tbody></table></div>
-  </section>
-
-  <section class="card" id="kbg">
-    <h2>KB gaps <span class="sum" id="kbg-sum"></span></h2>
-    <p class="note">Questions drafts couldn't answer, most asked first. Write an answer and it's live in the knowledge base — the next draft on it is covered. Needs your edit key.</p>
-    <div class="pf-row"><div><label for="kbg-key">Edit key</label><input id="kbg-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div></div>
-    <div id="kbg-list"></div>
-    <details><summary class="note">Handled (added or dismissed)</summary><div id="kbg-done" class="note"></div></details>
-  </section>
-
-  <details class="card" id="kblist">
-    <summary><h2>Knowledge base</h2> <span class="sum" id="kblist-sum"></span></summary>
-    <p class="note">Approved entries Dispatch uses in drafts. Search by topic, location, audience or kind. An entry you just added from a gap jumps to the top, highlighted.</p>
-    <input id="kblist-search" type="search" placeholder="Search entries… (topic, location, audience, kind)" autocomplete="off" style="font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;box-sizing:border-box;width:100%;margin-bottom:8px">
-    <div class="scroll" style="max-height:380px;overflow:auto">
-      <table>
-        <thead><tr><th>Topic</th><th>Applies to</th><th>Audience</th><th>Kind</th></tr></thead>
-        <tbody id="kblist-rows"></tbody></table></div>
-  </details>
-
-  <section class="card" id="feedback">
-    <h2>Feedback reports</h2>
-    <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when. Write why in the note box under the status (saved when you click away).</p>
-    <div class="counts" id="fb-counts"></div>
-    <div class="scroll"><table>
-      <thead><tr><th>Reported</th><th>By</th><th>Type</th><th>What was wrong</th><th>Status</th><th>Fixed at</th></tr></thead>
-      <tbody id="fb"></tbody></table></div>
-    <div class="fb-msg" id="fb-msg" role="status"></div>
-  </section>
 
   <details class="card" id="profiles">
     <summary><h2>Rep profiles</h2> <span class="sum" id="pf-sum"></span></summary>
@@ -602,6 +618,8 @@ function start(DATA) {
       var c = el('fb-counts'); c.textContent = '';
       STATUSES.filter(function (k) { return byStatus[k]; }).forEach(function (k) { var p = document.createElement('span'); p.className = 'pill ' + slug(k); p.textContent = k + ': ' + byStatus[k]; c.appendChild(p); });
       ['wrong', 'fit', 'other'].forEach(function (k) { if (!byGroup[k]) return; var p = document.createElement('span'); p.className = 'pill ' + k; p.textContent = GROUP[k] + ': ' + byGroup[k]; c.appendChild(p); });
+      var rs = el('review-sum');
+      if (rs) { var ap = []; if (byStatus['New']) ap.push(byStatus['New'] + ' new'); if (byStatus['In progress']) ap.push(byStatus['In progress'] + ' in progress'); rs.textContent = ap.length ? ap.join(' \u00b7 ') : (issues.length ? 'all clear' : ''); }
     }
     function save(r, s, fixedCell, noteBox) {
       var prev = stOf(r), next = s.value, body = {k: DATA.k || '', id: r.row_number, status: next};
@@ -965,9 +983,11 @@ function start(DATA) {
       var inp = el('kblist-search'), host = el('kblist-rows'); if (!inp || !host) return;
       var q = inp.value.trim().toLowerCase(), shown = 0, total = 0;
       Array.prototype.forEach.call(host.children, function (tr) {
-        if (!tr.dataset || tr.dataset.q === undefined) return;
+        if (!tr.dataset || tr.dataset.row !== 'main') return;
         total++; var ok = !q || tr.dataset.q.indexOf(q) >= 0;
-        tr.style.display = ok ? '' : 'none'; if (ok) shown++;
+        tr.style.display = ok ? '' : 'none';
+        if (tr._detail) tr._detail.style.display = (ok && tr._detail.dataset.open === '1') ? '' : 'none';
+        if (ok) shown++;
       });
       if (total) el('kblist-sum').textContent = q ? shown + ' of ' + total : total + ' entries';
     }
@@ -978,17 +998,31 @@ function start(DATA) {
       if (!rows.length) { emptyRow(host, 4, 'No knowledge base entries yet.'); return; }
       var hiRow = null;
       rows.forEach(function (e) {
-        var tr = document.createElement('tr'); var loc = where(e);
+        var loc = where(e);
+        var tr = document.createElement('tr'); tr.dataset.row = 'main'; tr.style.cursor = 'pointer';
         tr.dataset.q = (String(e.topic || '') + ' ' + String(e.answer || '') + ' ' + loc + ' ' + (e.audience || '') + ' ' + (e.kind || '') + ' ' + (e.scope_value || '')).toLowerCase();
-        if (highlightId && e.id === highlightId) { tr.style.background = 'var(--line)'; tr.style.fontWeight = '600'; hiRow = tr; }
         td(tr, String(e.topic || ''), 'txt'); td(tr, loc, 'nw');
         td(tr, e.audience === 'internal' ? 'Internal' : 'Prospect', 'nw'); td(tr, e.kind || '', 'nw');
-        host.appendChild(tr);
+        var dt = document.createElement('tr'); dt.className = 'detail'; dt.dataset.row = 'detail'; dt.dataset.open = '0'; dt.style.display = 'none';
+        var cell = document.createElement('td'); cell.colSpan = 4;
+        cell.appendChild(mk('div', String(e.answer || '(no answer text on file)')));
+        var meta = mk('div', 'For ' + loc + ' \u00b7 ' + (e.audience === 'internal' ? 'Internal' : 'Prospect') + ' \u00b7 ' + (e.kind || '')); meta.style.color = 'var(--muted)'; meta.style.fontSize = '12px'; meta.style.marginTop = '4px';
+        cell.appendChild(meta); dt.appendChild(cell); tr._detail = dt;
+        tr.addEventListener('click', function () { var open = dt.dataset.open === '1'; dt.dataset.open = open ? '0' : '1'; dt.style.display = open ? 'none' : ''; });
+        if (highlightId && e.id === highlightId) { tr.style.background = 'var(--line)'; tr.style.fontWeight = '600'; dt.dataset.open = '1'; dt.style.display = ''; hiRow = tr; }
+        host.appendChild(tr); host.appendChild(dt);
       });
       applyKbSearch();
       if (highlightId) { var d = el('kblist'); if (d && !d.open) d.open = true; if (hiRow && hiRow.scrollIntoView) hiRow.scrollIntoView({block: 'nearest'}); }
     }
     var _kbs = el('kblist-search'); if (_kbs) _kbs.addEventListener('input', applyKbSearch);
+    Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
+      a.addEventListener('click', function (ev) {
+        var t = el(a.getAttribute('href').slice(1)); if (!t) return;
+        ev.preventDefault(); if (t.tagName === 'DETAILS') t.open = true;
+        t.scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
+    });
     render(); renderGaps(); renderKbList();
   })();
 }
