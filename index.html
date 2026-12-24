@@ -227,7 +227,15 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <p class="note">Questions drafts couldn't answer, most asked first. Write an answer and it's live in the knowledge base — the next draft on it is covered. Needs your edit key.</p>
     <div class="pf-row"><div><label for="kbg-key">Edit key</label><input id="kbg-key" type="password" autocomplete="off" placeholder="Your profile edit key"></div></div>
     <div id="kbg-list"></div>
-    <details><summary class="note">Dismissed</summary><div id="kbg-done" class="note"></div></details>
+    <details><summary class="note">Handled (added or dismissed)</summary><div id="kbg-done" class="note"></div></details>
+  </section>
+
+  <section class="card" id="kblist">
+    <h2>Knowledge base <span class="sum" id="kblist-sum"></span></h2>
+    <p class="note">Approved entries Dispatch uses in drafts. Newest first; an entry you just added from a gap lands at the top, highlighted.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Topic</th><th>Applies to</th><th>Audience</th><th>Kind</th></tr></thead>
+      <tbody id="kblist-rows"></tbody></table></div>
   </section>
 
   <section class="card" id="feedback">
@@ -932,7 +940,15 @@ function start(DATA) {
         if (scope.value !== 'all' && !cs.length) { msg.className = 'pf-msg bad'; msg.textContent = 'Pick at least one location.'; return; }
         try { sessionStorage.setItem('pfKey', key); } catch (e) {}
         post({k: DATA.k || '', action: 'kb_create', pk: key, entry: {topic: topic.value, answer: ans.value, audience: aud.value, kind: kind.value, scope: scope.value === 'all' ? 'company' : 'location', codes: cs}})
-          .then(function (out) { if (out.entry) kb.push(out.entry); fillTopics(); renderGaps(); }).catch(function () {});
+          .then(function (out) {
+            if (out.entry) kb.push(out.entry);
+            fillTopics();
+            renderKbList(out.entry ? out.entry.id : null);
+            fetch(DATA.statusUrl, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: DATA.pk}, body: JSON.stringify({k: DATA.k || '', action: 'kb_gap_dismiss', pk: key, gap_key: o.key, gap_text: o.text, reason: 'Added to KB: ' + topic.value, n: o.n})})
+              .then(function (r) { return r.json().catch(function () { return {ok: false}; }); })
+              .then(function (d) { if (d && d.ok && d.dismissal) DATA.gapDismissals = (DATA.gapDismissals || []).concat([d.dismissal]); renderGaps(); })
+              .catch(function () {});
+          }).catch(function () {});
       });
       no.addEventListener('click', function () {
         var key = gkey.value.trim();
@@ -943,7 +959,20 @@ function start(DATA) {
       });
       return box;
     }
-    render(); renderGaps();
+    function renderKbList(highlightId) {
+      var host = el('kblist-rows'); if (!host) return; host.innerHTML = '';
+      var rows = (kb || []).slice().sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
+      el('kblist-sum').textContent = rows.length ? rows.length + ' entries' : 'none';
+      if (!rows.length) { emptyRow(host, 4, 'No knowledge base entries yet.'); return; }
+      rows.forEach(function (e) {
+        var tr = document.createElement('tr');
+        if (highlightId && e.id === highlightId) { tr.style.background = 'var(--line)'; tr.style.fontWeight = '600'; }
+        td(tr, String(e.topic || ''), 'txt'); td(tr, where(e), 'nw');
+        td(tr, e.audience === 'internal' ? 'Internal' : 'Prospect', 'nw'); td(tr, e.kind || '', 'nw');
+        host.appendChild(tr);
+      });
+    }
+    render(); renderGaps(); renderKbList();
   })();
 }
 (function () {
