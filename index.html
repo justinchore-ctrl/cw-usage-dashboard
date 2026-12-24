@@ -230,15 +230,6 @@ textarea.fb-note{display:block;margin-top:4px;width:220px;min-height:2.4em;font:
     <details><summary class="note">Dismissed</summary><div id="kbg-done" class="note"></div></details>
   </section>
 
-  <section class="card" id="fails">
-    <h2>Empty or failed answers</h2>
-    <p class="note">Newest first: lookups that found nothing, drafts that stopped to ask the rep, and data errors. Questions drafts couldn't answer are in KB gaps above.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>When</th><th>Rep</th><th>Flow</th><th>Asked</th><th>Why</th></tr></thead>
-      <tbody id="fail-rows"></tbody></table></div>
-    <p class="note" id="fails-more" style="margin:8px 0 0"></p>
-  </section>
-
   <section class="card" id="feedback">
     <h2>Feedback reports</h2>
     <p class="note">Every report from "report issue", newest first, whatever the filters above. Change a status here and it's saved; Fixed also records when. Write why in the note box under the status (saved when you click away).</p>
@@ -414,7 +405,6 @@ function start(DATA) {
     drawRevisions(DR, from);
     drawFeedbackWeeks(I, from);
     fillReps(L, E, DR);
-    fillFails(L, E, DL);
   }
 
   var DFLOWS = ['availability', 'pricing', 'site-plan', 'nearby', 'documents', 'tours', 'leads', 'inbox', 'draft', 'other'];
@@ -587,24 +577,6 @@ function start(DATA) {
       td(tr, nf.format(o.lookups), 'num'); td(tr, nf.format(o.drafts), 'num'); td(tr, nf.format(o.revisions), 'num');
       td(tr, Object.keys(o.flows).sort(function (a, b) { return o.flows[b] - o.flows[a]; }).slice(0, 3).map(function (f) { return (FLOW[f] || f) + ' ' + o.flows[f]; }).join(', '));
       td(tr, o.last ? whenFmt.format(new Date(o.last)) : '', 'nw');
-      tb.appendChild(tr);
-    });
-  }
-
-  function fillFails(L, E, DL) {
-    var tb = el('fail-rows'); tb.innerHTML = ''; el('fails-more').textContent = '';
-    var rows = [];
-    L.forEach(function (r) { if (!r.found && r.flow !== 'kb') rows.push({ms: r.ms, rep: r.rep, flow: FLOW[r.flow] || r.flow, asked: r.asked, why: 'Not found'}); });
-    E.forEach(function (r) {
-      if (r.kind === 'asked') rows.push({ms: r.ms, rep: r.rep, flow: 'Drafts', asked: r.asked, why: 'Stopped to ask the rep'});
-    });
-    DL.forEach(function (r) { if (r.error) rows.push({ms: r.ms, rep: r.rep, flow: 'Draft data', asked: '', why: 'Error: ' + r.error}); });
-    rows.sort(function (a, b) { return b.ms - a.ms; });
-    if (!rows.length) return emptyRow(tb, 5, 'Nothing empty or failed in this view.');
-    if (rows.length > 60) el('fails-more').textContent = 'Showing the newest 60 of ' + nf.format(rows.length) + '. Narrow the window or pick a rep to see others.'; else el('fails-more').textContent = '';
-    rows.slice(0, 60).forEach(function (r) {
-      var tr = document.createElement('tr');
-      td(tr, whenFmt.format(new Date(r.ms)), 'nw'); td(tr, repName(r.rep), 'nw'); td(tr, r.flow, 'nw'); td(tr, r.asked, 'txt'); td(tr, r.why, 'txt');
       tb.appendChild(tr);
     });
   }
@@ -877,11 +849,11 @@ function start(DATA) {
         var t = String(text == null ? '' : text).trim(); if (!t) return;
         var key = t.toLowerCase();
         var o = g[key] || (g[key] = {key: key, text: t, n: 0, last: 0, reps: {}, asked: asked || t, codes: {}});
-        o.n++; var ms = Date.parse(when) || 0; if (ms > o.last) { o.last = ms; o.asked = asked || t; }
+        o.n++; var ms = typeof when === 'number' ? when : (Date.parse(when) || 0); if (ms > o.last) { o.last = ms; o.asked = asked || t; }
         if (rep) o.reps[rep] = 1; if (code) o.codes[String(code)] = 1;
       }
       (DATA.drafts || []).forEach(function (r) { if (r.misses) addGap(r.misses, r.at, r.user, r.asked, null); });
-      (DATA.lookups || []).forEach(function (r) { if (!r.found && r.flow === 'kb') addGap(r.asked, r.timestamp, r.user, r.asked, r.code); });
+      lookups.forEach(function (r) { if (!r.found && r.flow === 'kb') addGap(r.asked, r.ms, r.rep, r.asked, r.code); });
       var arr = Object.keys(g).map(function (k) { return g[k]; }).filter(function (o) { return !disSet[o.key]; }).sort(function (a, b) { return b.n - a.n || b.last - a.last; });
       el('kbg-sum').textContent = arr.length ? arr.length + (arr.length > 1 ? ' gaps' : ' gap') : 'none';
       if (!arr.length) host.appendChild(mk('p', 'No unanswered questions in this view.', 'note'));
